@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AGÜ öğrencileri için kampüs içi paylaşım platformu">
+  <title>{% block title %}CampusShare{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark">C</span>
+      <span>CampusShare</span>
+    </a>
+    <nav aria-label="Ana menü">
+      <a href="{{ url_for('main.listings') }}">İlanlar</a>
+      <a href="{{ url_for('main.new_listing') }}">İlan ver</a>
+      <a href="{{ url_for('main.roadmap') }}">Yol haritası</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer>
+    <p>CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için</p>
+  </footer>
+</body>
+</html>

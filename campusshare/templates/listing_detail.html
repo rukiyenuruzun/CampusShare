@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.title }} · CampusShare{% endblock %}
+{% block content %}
+{% set modes = listing.exchange_modes.split('|') %}
+<section class="detail-layout section-shell">
+  <article class="detail-card">
+    <a class="back-link" href="{{ url_for('main.listings') }}">← İlanlara dön</a>
+    <div class="detail-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
+      {% if listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+    </div>
+    <div class="chips">{% for mode in modes %}<span>{{ mode }}</span>{% endfor %}<span>{{ listing.condition_grade }}</span><span>{{ listing.category }}</span></div>
+    <h1>{{ listing.title }}</h1>
+    <p class="detail-description">{{ listing.description }}</p>
+    <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>Profili görüntüle →</small></a>{% if listing.is_verified %}<span>AGÜ e-postası doğrulandı</span>{% endif %}</div>
+
+    {% if listing.price %}
+    <section class="price-governance-card">
+      <div><p class="eyebrow">Satış seçeneği</p><strong class="detail-price">{{ "%.2f"|format(listing.price) }} TL</strong></div>
+      <div class="price-review-status"><span></span><div><strong>{{ listing.price_status }}</strong><small>Güvenilir yerel fiyat verisi bağlanana kadar ekip kontrolü gerekir.</small></div></div>
+      {% if listing.price_explanation %}<p><strong>Satıcının açıklaması:</strong> {{ listing.price_explanation }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="passport">
+      <p class="eyebrow">ReUse Passport Lite</p>
+      <div class="passport-row"><span>Ürün durumu</span><strong>{{ listing.condition_grade }}</strong></div>
+      <div class="passport-row"><span>Yeniden kullanım</span><strong>{{ listing.reuse_count }} kez</strong></div>
+      <div class="passport-tip"><span>Malzeme ve kullanım ömrü sonu</span><p>{{ listing.material_tip }}</p></div>
+    </section>
+  </article>
+
+  <aside class="request-card">
+    <p class="eyebrow">Güvenli paylaşım</p>
+    <h2>Sana uygun paylaşım yolunu seç</h2>
+    <p>İletişim bilgilerin paylaşılmaz. Teslim planı CampusShare içinde kaydedilir.</p>
+    <div class="request-summary">
+      <span>Önerilen teslim noktası</span>
+      <strong>{{ listing.handover_point }}</strong>
+    </div>
+    <button class="button primary full" type="button" data-open-request>Ürünü talep et</button>
+    <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>AGÜ e-postasıyla güvenli talep</strong><br>Telefon numarası veya yurt oda bilgisi gerekmez.</p></div>
+  </aside>
+</section>
+
+<dialog class="request-dialog" id="request-dialog">
+  <form method="post" action="{{ url_for('main.request_listing', listing_id=listing.id) }}" class="request-flow" data-request-flow>
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">Ürün talebi</p>
+        <h2>{{ listing.title }}</h2>
+      </div>
+      <button class="icon-button" type="button" data-close-request aria-label="Pencereyi kapat">×</button>
+    </div>
+
+    <div class="flow-progress" aria-label="Talep adımları">
+      <span class="active" data-progress="1">1 <b>Talep bilgisi</b></span>
+      <span data-progress="2">2 <b>Güvenli teslim</b></span>
+    </div>
+
+    <section class="flow-step active" data-step="1">
+      <div class="modal-item-summary">
+        <div class="listing-icon">{{ listing.category[0] }}</div>
+        <div><strong>{{ listing.title }}</strong><span>{{ listing.condition_grade }} · {{ listing.category }}</span></div>
+      </div>
+      <fieldset class="choice-field">
+        <legend>Talep türü</legend>
+        <div class="segmented-control mode-request-options">
+          {% for mode in modes %}
+          <label><input type="radio" name="request_type" value="{{ mode }}" {% if loop.first %}checked{% endif %}><span>{% if mode == 'Ödünç' %}Ödünç al{% elif mode == 'Takas' %}Takas öner{% elif mode == 'Ücretsiz' %}Ücretsiz al{% else %}Satın al{% endif %}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <label data-duration-field>Ne kadar süreyle?
+        <select name="duration">
+          <option value="3 gün">3 gün</option>
+          <option value="1 hafta" selected>1 hafta</option>
+          <option value="2 hafta">2 hafta</option>
+          <option value="Dönem sonuna kadar">Dönem sonuna kadar</option>
+        </select>
+      </label>
+      <label>Kısa not <span class="optional">İsteğe bağlı</span>
+        <textarea name="note" rows="3" placeholder="Örn. Bir ders projesi için ihtiyacım var."></textarea>
+      </label>
+      <div class="quick-notes" data-quick-notes>
+        <button type="button">Ders için ihtiyacım var</button>
+        <button type="button">Bugün teslim alabilirim</button>
+        <button type="button">Saat konusunda esneğim</button>
+      </div>
+      <button class="button primary full" type="button" data-next-step>Devam et: Teslim noktasını seç</button>
+    </section>
+
+    <section class="flow-step" data-step="2">
+      <div class="privacy-banner"><span aria-hidden="true">✓</span><p><strong>Gizlilik korumalı teslim</strong><br>Üniversite e-postan ve telefon numaran diğer kullanıcıya gösterilmez.</p></div>
+      <div class="field-grid">
+        <label>Adın<input name="receiver_name" required></label>
+        <label>AGÜ e-posta adresin<input type="email" name="receiver_email" placeholder="ad.soyad@agu.edu.tr" required></label>
+      </div>
+      <label>Güvenli kampüs teslim noktası
+        <select name="handover_point" required>{% for point in handover_points %}<option {% if point == listing.handover_point %}selected{% endif %}>{{ point }}</option>{% endfor %}</select>
+      </label>
+      <div class="field-grid">
+        <label>Tarih<input type="date" name="handover_date" required data-handover-date></label>
+        <label>Saat aralığı<select name="handover_time" required><option value="12:30-13:00">12:30 - 13:00</option><option value="15:30-16:00">15:30 - 16:00</option><option value="17:00-17:30">17:00 - 17:30</option></select></label>
+      </div>
+      <div class="flow-actions">
+        <button class="button secondary" type="button" data-previous-step>Geri</button>
+        <button class="button primary" type="submit">Talebi gönder</button>
+      </div>
+    </section>
+  </form>
+</dialog>
+{% endblock %}

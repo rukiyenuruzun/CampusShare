@@ -1,0 +1,148 @@
+import sqlite3
+
+import click
+from flask import current_app, g
+
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(current_app.config["DATABASE"])
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+def close_db(_error=None):
+    database = g.pop("db", None)
+    if database is not None:
+        database.close()
+
+
+def init_db():
+    database = get_db()
+    with current_app.open_resource("schema.sql") as schema_file:
+        database.executescript(schema_file.read().decode("utf-8"))
+
+
+def ensure_database():
+    database = get_db()
+    table = database.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'listings'"
+    ).fetchone()
+    if table is None:
+        init_db()
+
+    listing_columns = {
+        row["name"]
+        for row in database.execute("PRAGMA table_info(listings)").fetchall()
+    }
+    listing_new_columns = {
+        "image_filename": "TEXT",
+        "price": "REAL",
+        "currency": "TEXT NOT NULL DEFAULT 'TRY'",
+        "reference_price": "REAL",
+        "price_ceiling": "REAL",
+        "price_status": "TEXT NOT NULL DEFAULT 'Fiyat yok'",
+        "price_explanation": "TEXT",
+    }
+    for column_name, column_type in listing_new_columns.items():
+        if column_name not in listing_columns:
+            database.execute(
+                f"ALTER TABLE listings ADD COLUMN {column_name} {column_type}"
+            )
+
+    database.execute(
+        """
+        CREATE TABLE IF NOT EXISTS listing_modes (
+            listing_id INTEGER NOT NULL,
+            mode TEXT NOT NULL CHECK (mode IN ('Ödünç', 'Takas', 'Ücretsiz', 'Satış')),
+            PRIMARY KEY (listing_id, mode),
+            FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE
+        )
+        """
+    )
+    mode_count = database.execute("SELECT COUNT(*) FROM listing_modes").fetchone()[0]
+    if mode_count == 0:
+        database.execute(
+            """
+            INSERT OR IGNORE INTO listing_modes (listing_id, mode)
+            SELECT id, exchange_type FROM listings
+            """
+        )
+        database.execute(
+            "INSERT OR IGNORE INTO listing_modes (listing_id, mode) SELECT 1, 'Takas' WHERE EXISTS (SELECT 1 FROM listings WHERE id = 1)"
+        )
+        database.execute(
+            "INSERT OR IGNORE INTO listing_modes (listing_id, mode) SELECT 2, 'Satış' WHERE EXISTS (SELECT 1 FROM listings WHERE id = 2)"
+        )
+        database.execute(
+            """
+            UPDATE listings
+            SET price = 180, price_status = 'Manuel inceleme'
+            WHERE id = 2 AND price IS NULL
+            """
+        )
+
+    request_columns = {
+        row["name"]
+        for row in database.execute("PRAGMA table_info(exchange_requests)").fetchall()
+    }
+    new_columns = {
+        "request_type": "TEXT",
+        "duration": "TEXT",
+        "handover_date": "TEXT",
+        "handover_time": "TEXT",
+    }
+    for column_name, column_type in new_columns.items():
+        if column_name not in request_columns:
+            database.execute(
+                f"ALTER TABLE exchange_requests ADD COLUMN {column_name} {column_type}"
+            )
+
+    database.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reviewed_user_id INTEGER NOT NULL,
+            listing_id INTEGER,
+            reviewer_name TEXT NOT NULL,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            comment TEXT NOT NULL,
+            seller_reply TEXT,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            replied_at TIMESTAMP,
+            FOREIGN KEY (reviewed_user_id) REFERENCES users (id),
+            FOREIGN KEY (listing_id) REFERENCES listings (id)
+        )
+        """
+    )
+
+    review_count = database.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
+    if review_count == 0:
+        database.executemany(
+            """
+            INSERT INTO reviews
+                (reviewed_user_id, listing_id, reviewer_name, rating, comment, seller_reply)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (1, 1, "Ada", 2, "Ürünün durumu ilandaki açıklamadan daha yıpranmıştı.", "Geri bildirimin için teşekkür ederim. Ürün durumunu güncelledim."),
+                (1, 1, "Berk", 1, "Teslim saatine oldukça geç gelindi.", None),
+                (1, 4, "Ceren", 2, "Sette bir parça eksikti ve önceden belirtilmemişti.", None),
+                (1, 1, "Doruk", 2, "Hesap makinesinin pili teslimden kısa süre sonra bitti.", None),
+                (1, 4, "Elif", 1, "Teslim noktası son anda değiştirildi.", None),
+                (1, 1, "Fırat", 2, "Ürün temizliği beklediğim seviyede değildi.", None),
+            ],
+        )
+    database.commit()
+
+
+@click.command("init-db")
+def init_db_command():
+    init_db()
+    click.echo("CampusShare veritabanı hazırlandı.")
+
+
+def init_app(app):
+    app.teardown_appcontext(close_db)
+    app.cli.add_command(init_db_command)

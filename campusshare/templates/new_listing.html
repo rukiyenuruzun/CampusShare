@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Yeni İlan · CampusShare{% endblock %}
+{% block content %}
+<section class="page-header create-header">
+  <p class="eyebrow">Yeni paylaşım</p>
+  <h1>Bir ürün, birden fazla paylaşım yolu.</h1>
+  <p>Ödünç, takas, ücretsiz veya satış seçeneklerinden birden fazlasını birlikte sunabilirsin.</p>
+</section>
+
+<section class="create-layout section-shell compact-top">
+  <form method="post" enctype="multipart/form-data" class="create-form" data-listing-form>
+    <section class="form-panel">
+      <div class="form-panel-heading"><span>01</span><div><h2>Ürün bilgileri</h2><p>İlanı anlaşılır ve karşılaştırılabilir hale getir.</p></div></div>
+      <label class="photo-upload" data-photo-upload>
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input>
+        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>JPG, PNG veya WebP · En fazla 5 MB</small></span>
+        <img data-image-preview alt="Seçilen ürün fotoğrafı önizlemesi" hidden>
+      </label>
+      <div class="field-grid">
+        <label>İlan başlığı<input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
+        <label>Kategori<select name="category" required>{% for item in categories %}<option>{{ item }}</option>{% endfor %}</select></label>
+        <label>Ürün durumu<select name="condition_grade" required>{% for item in condition_grades %}<option>{{ item }}</option>{% endfor %}</select></label>
+        <label>Varsayılan teslim noktası<select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
+      </div>
+      <label>Açıklama<textarea name="description" rows="4" required placeholder="Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz."></textarea></label>
+    </section>
+
+    <section class="form-panel">
+      <div class="form-panel-heading"><span>02</span><div><h2>Paylaşım seçenekleri</h2><p>Birden fazla seçenek seçebilirsin.</p></div></div>
+      <label class="select-all-modes"><input type="checkbox" data-select-all-modes><span><strong>Fiyatsız seçeneklerin tümünü aç</strong><small>Ödünç + takas + ücretsiz</small></span></label>
+      <div class="mode-card-grid">
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ödünç"><span><b>↻</b><strong>Ödünç</strong><small>Belirli süre sonra geri alınır</small></span></label>
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Takas"><span><b>⇄</b><strong>Takas</strong><small>Başka bir ürünle değiştirilebilir</small></span></label>
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ücretsiz"><span><b>♡</b><strong>Ücretsiz</strong><small>Kalıcı olarak karşılıksız paylaşılır</small></span></label>
+        <label class="mode-card sale-mode"><input type="checkbox" name="exchange_modes" value="Satış" data-sale-mode><span><b>₺</b><strong>Satış</strong><small>Kampüs içinde uygun fiyatla devredilir</small></span></label>
+      </div>
+
+      <div class="price-governance-panel" data-price-panel hidden>
+        <div class="price-panel-title"><div><span class="status-dot"></span><strong>Fiyat yönetimi prototipi</strong></div><small>Manuel inceleme</small></div>
+        <div class="field-grid">
+          <label>Satış fiyatı (TL)<input type="number" name="price" min="1" step="0.01" placeholder="Örn. 250" data-price-input></label>
+          <label>Fiyat açıklaması <span class="optional">İsteğe bağlı</span><input name="price_explanation" placeholder="Garanti, aksesuar veya özel durum"></label>
+        </div>
+        <p>Türkiye’ye özgü güvenilir fiyat verisi bağlanana kadar satış ilanları otomatik üst sınır yerine manuel inceleme etiketi alır. Daha sonra medyan referans fiyat ve kategori marjı kullanılacak.</p>
+      </div>
+    </section>
+
+    <section class="form-panel">
+      <div class="form-panel-heading"><span>03</span><div><h2>ReUse Passport Lite</h2><p>Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.</p></div></div>
+      <label>Malzeme ve kullanım ömrü sonu önerisi<textarea name="material_tip" rows="3" required placeholder="Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz."></textarea></label>
+    </section>
+
+    <div class="publish-bar">
+      <div><strong>İlanı yayınlamaya hazır mısın?</strong><span>Seçenekleri daha sonra profilinden güncelleyebilirsin.</span></div>
+      <button class="button primary" type="submit">İlanı yayınla</button>
+    </div>
+  </form>
+
+  <aside class="create-guide">
+    <span class="guide-icon">✓</span>
+    <h2>Daha güvenilir ilan</h2>
+    <ul><li>Birden fazla paylaşım seçeneği sun</li><li>Ürün durumunu gerçekçi belirt</li><li>Satış varsa fiyat gerekçesini açıkla</li><li>Kamusal teslim noktası kullan</li></ul>
+  </aside>
+</section>
+{% endblock %}

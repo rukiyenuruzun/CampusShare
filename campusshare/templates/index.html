@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="market-intro">
+  <div class="market-intro-copy">
+    <span class="campus-label">AGÜ kampüs topluluğu</span>
+    <h1>Kampüste ihtiyacın olanı bul.</h1>
+    <p>Öğrencilerden ödünç al, takas et, ücretsiz edin veya uygun fiyatla satın al.</p>
+    <form class="market-search" action="{{ url_for('main.listings') }}" method="get">
+      <label class="sr-only" for="home-search">Ürün ara</label>
+      <input id="home-search" type="search" name="q" placeholder="Kitap, hesap makinesi, yurt eşyası ara">
+      <button type="submit">Ara</button>
+    </form>
+    <div class="category-links" aria-label="Popüler kategoriler">
+      <span>Popüler:</span>
+      <a href="{{ url_for('main.listings', category='Kitap') }}">Kitap</a>
+      <a href="{{ url_for('main.listings', category='Elektronik') }}">Elektronik</a>
+      <a href="{{ url_for('main.listings', category='Yurt Eşyası') }}">Yurt eşyası</a>
+    </div>
+  </div>
+  <aside class="market-summary" aria-label="CampusShare özeti">
+    <div><strong>{{ stats.listing_count }}</strong><span>aktif ilan</span></div>
+    <div><strong>{{ stats.category_count }}</strong><span>kategori</span></div>
+    <div><strong>{{ stats.reuse_count }}</strong><span>yeniden kullanım</span></div>
+  </aside>
+</section>
+
+<section class="market-section">
+  <div class="market-section-heading">
+    <div><h2>Yeni ilanlar</h2><p>Son eklenen kampüs paylaşımları</p></div>
+    <a href="{{ url_for('main.listings') }}">Tüm ilanlar</a>
+  </div>
+  <div class="market-grid">
+    {% for listing in featured %}
+      <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
+        <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
+          {% if listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+        </div>
+        <div class="product-card-body">
+          <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>
+          <h3>{{ listing.title }}</h3>
+          <p>{{ listing.description }}</p>
+          <div class="product-card-footer">
+            <span>{{ listing.display_name }}</span>
+            {% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong>Fiyat yok</strong>{% endif %}
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="market-cta">
+  <div><h2>Kullanmadığın bir ürün mü var?</h2><p>Tek ilanda ödünç, takas, ücretsiz ve satış seçeneklerini birlikte sunabilirsin.</p></div>
+  <a href="{{ url_for('main.new_listing') }}">İlan oluştur</a>
+</section>
+{% endblock %}
