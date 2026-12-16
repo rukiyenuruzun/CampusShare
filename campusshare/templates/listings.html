@@ -28,7 +28,7 @@
         {% for listing in listings %}
           <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
             <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-              {% if listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+              {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
             </div>
             <div class="product-card-body">
               <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>

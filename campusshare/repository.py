@@ -1,0 +1,378 @@
+import json
+import os
+from datetime import datetime, timezone
+
+from flask import current_app
+
+from .db import get_db
+
+
+def uses_firestore():
+    return current_app.config.get("DATA_BACKEND") == "firestore"
+
+
+def _firestore_client():
+    import firebase_admin
+    from firebase_admin import credentials, firestore
+
+    if not firebase_admin._apps:
+        service_account = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
+        if service_account:
+            credential = credentials.Certificate(json.loads(service_account))
+            firebase_admin.initialize_app(credential)
+        else:
+            firebase_admin.initialize_app()
+    return firestore.client()
+
+
+def _document_data(document):
+    data = document.to_dict() or {}
+    data["id"] = document.id
+    modes = data.get("exchange_modes", [])
+    if isinstance(modes, list):
+        data["exchange_modes"] = "|".join(modes)
+    return data
+
+
+def _timestamp_value(item):
+    value = item.get("created_at")
+    return value.timestamp() if hasattr(value, "timestamp") else 0
+
+
+def _firestore_listings():
+    client = _firestore_client()
+    listings = [_document_data(doc) for doc in client.collection("listings").stream()]
+    users = {
+        doc.id: _document_data(doc)
+        for doc in client.collection("users").stream()
+    }
+    for listing in listings:
+        owner = users.get(str(listing.get("owner_id")), {})
+        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["is_verified"] = owner.get("is_verified", False)
+    return listings
+
+
+def featured_listings(limit=4):
+    if uses_firestore():
+        listings = [item for item in _firestore_listings() if item.get("status") == "Aktif"]
+        listings.sort(key=_timestamp_value, reverse=True)
+        return listings[:limit]
+
+    return get_db().execute(
+        """
+        SELECT listings.*, users.display_name,
+               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
+        FROM listings
+        JOIN users ON users.id = listings.owner_id
+        WHERE listings.status = 'Aktif'
+        ORDER BY listings.created_at DESC, listings.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+
+
+def listing_stats():
+    if uses_firestore():
+        listings = _firestore_listings()
+        active = [item for item in listings if item.get("status") == "Aktif"]
+        return {
+            "listing_count": len(active),
+            "reuse_count": sum(item.get("reuse_count", 0) for item in listings),
+            "category_count": len({item.get("category") for item in listings if item.get("category")}),
+        }
+
+    database = get_db()
+    return {
+        "listing_count": database.execute(
+            "SELECT COUNT(*) FROM listings WHERE status = 'Aktif'"
+        ).fetchone()[0],
+        "reuse_count": database.execute(
+            "SELECT COALESCE(SUM(reuse_count), 0) FROM listings"
+        ).fetchone()[0],
+        "category_count": database.execute(
+            "SELECT COUNT(DISTINCT category) FROM listings"
+        ).fetchone()[0],
+    }
+
+
+def find_listings(search="", category="", exchange_type=""):
+    if uses_firestore():
+        search_lower = search.casefold()
+        results = []
+        for listing in _firestore_listings():
+            modes = listing.get("exchange_modes", "").split("|")
+            haystack = f"{listing.get('title', '')} {listing.get('description', '')}".casefold()
+            if listing.get("status") != "Aktif":
+                continue
+            if search_lower and search_lower not in haystack:
+                continue
+            if category and listing.get("category") != category:
+                continue
+            if exchange_type and exchange_type not in modes:
+                continue
+            results.append(listing)
+        results.sort(key=_timestamp_value, reverse=True)
+        return results
+
+    query = """
+        SELECT listings.*, users.display_name,
+               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
+        FROM listings
+        JOIN users ON users.id = listings.owner_id
+        WHERE listings.status = 'Aktif'
+    """
+    parameters = []
+    if search:
+        query += " AND (listings.title LIKE ? OR listings.description LIKE ?)"
+        parameters.extend([f"%{search}%", f"%{search}%"])
+    if category:
+        query += " AND listings.category = ?"
+        parameters.append(category)
+    if exchange_type:
+        query += " AND EXISTS (SELECT 1 FROM listing_modes WHERE listing_modes.listing_id = listings.id AND listing_modes.mode = ?)"
+        parameters.append(exchange_type)
+    query += " ORDER BY listings.created_at DESC, listings.id DESC"
+    return get_db().execute(query, parameters).fetchall()
+
+
+def create_listing(data):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        client = _firestore_client()
+        reference = client.collection("listings").document()
+        payload = dict(data)
+        payload["owner_id"] = str(payload.get("owner_id", "1"))
+        payload["created_at"] = firestore.SERVER_TIMESTAMP
+        reference.set(payload)
+        return reference.id
+
+    database = get_db()
+    cursor = database.execute(
+        """
+        INSERT INTO listings
+            (owner_id, title, description, category, exchange_type,
+             condition_grade, material_tip, handover_point, image_filename, image_url,
+             price, currency, price_status, price_explanation)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?)
+        """,
+        (
+            data["owner_id"], data["title"], data["description"], data["category"],
+            data["exchange_type"], data["condition_grade"], data["material_tip"],
+            data["handover_point"], data.get("image_filename"), data.get("image_url"),
+            data.get("price"), data["price_status"], data.get("price_explanation"),
+        ),
+    )
+    database.executemany(
+        "INSERT INTO listing_modes (listing_id, mode) VALUES (?, ?)",
+        [(cursor.lastrowid, mode) for mode in data["exchange_modes"]],
+    )
+    database.commit()
+    return cursor.lastrowid
+
+
+def get_listing(listing_id):
+    if uses_firestore():
+        document = _firestore_client().collection("listings").document(str(listing_id)).get()
+        if not document.exists:
+            return None
+        listing = _document_data(document)
+        owner = get_user(listing.get("owner_id")) or {}
+        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["is_verified"] = owner.get("is_verified", False)
+        return listing
+
+    return get_db().execute(
+        """
+        SELECT listings.*, users.display_name, users.is_verified,
+               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
+        FROM listings
+        JOIN users ON users.id = listings.owner_id
+        WHERE listings.id = ?
+        """,
+        (listing_id,),
+    ).fetchone()
+
+
+def get_user(user_id):
+    if uses_firestore():
+        document = _firestore_client().collection("users").document(str(user_id)).get()
+        return _document_data(document) if document.exists else None
+    return get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def profile_data(user_id):
+    user = get_user(user_id)
+    if user is None:
+        return None, [], [], {}
+
+    if uses_firestore():
+        client = _firestore_client()
+        listings = [
+            _document_data(doc)
+            for doc in client.collection("listings").where("owner_id", "==", str(user_id)).stream()
+        ]
+        listings.sort(key=_timestamp_value, reverse=True)
+        reviews = [
+            _document_data(doc)
+            for doc in client.collection("reviews").where("reviewed_user_id", "==", str(user_id)).stream()
+        ]
+        titles = {str(item["id"]): item["title"] for item in listings}
+        for review in reviews:
+            review["listing_title"] = titles.get(str(review.get("listing_id")))
+        reviews.sort(key=_timestamp_value, reverse=True)
+        ratings = [review.get("rating", 0) for review in reviews]
+        stats = {
+            "review_count": len(reviews),
+            "average_rating": sum(ratings) / len(ratings) if ratings else 0,
+            "negative_count": sum(rating <= 2 for rating in ratings),
+        }
+        return user, listings, reviews, stats
+
+    database = get_db()
+    listings = database.execute(
+        """
+        SELECT listings.*,
+               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
+        FROM listings WHERE owner_id = ? ORDER BY created_at DESC, id DESC
+        """,
+        (user_id,),
+    ).fetchall()
+    reviews = database.execute(
+        """
+        SELECT reviews.*, listings.title AS listing_title
+        FROM reviews LEFT JOIN listings ON listings.id = reviews.listing_id
+        WHERE reviews.reviewed_user_id = ? ORDER BY reviews.created_at DESC, reviews.id DESC
+        """,
+        (user_id,),
+    ).fetchall()
+    stats = database.execute(
+        """
+        SELECT COUNT(*) AS review_count, COALESCE(AVG(rating), 0) AS average_rating,
+               COALESCE(SUM(CASE WHEN rating <= 2 THEN 1 ELSE 0 END), 0) AS negative_count
+        FROM reviews WHERE reviewed_user_id = ?
+        """,
+        (user_id,),
+    ).fetchone()
+    return user, listings, reviews, stats
+
+
+def add_user_review(user_id, listing_id, reviewer_name, rating, comment):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        reference = _firestore_client().collection("reviews").document()
+        reference.set({
+            "reviewed_user_id": str(user_id),
+            "listing_id": str(listing_id) if listing_id else None,
+            "reviewer_name": reviewer_name,
+            "rating": rating,
+            "comment": comment,
+            "seller_reply": None,
+            "created_at": firestore.SERVER_TIMESTAMP,
+        })
+        return
+
+    database = get_db()
+    database.execute(
+        """INSERT INTO reviews
+           (reviewed_user_id, listing_id, reviewer_name, rating, comment)
+           VALUES (?, ?, ?, ?, ?)""",
+        (user_id, int(listing_id) if listing_id else None, reviewer_name, rating, comment),
+    )
+    database.commit()
+
+
+def get_review(review_id):
+    if uses_firestore():
+        document = _firestore_client().collection("reviews").document(str(review_id)).get()
+        return _document_data(document) if document.exists else None
+    return get_db().execute(
+        "SELECT id, reviewed_user_id FROM reviews WHERE id = ?", (review_id,)
+    ).fetchone()
+
+
+def reply_user_review(review_id, seller_reply):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        _firestore_client().collection("reviews").document(str(review_id)).update({
+            "seller_reply": seller_reply,
+            "replied_at": firestore.SERVER_TIMESTAMP,
+        })
+        return
+    database = get_db()
+    database.execute(
+        "UPDATE reviews SET seller_reply = ?, replied_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (seller_reply, review_id),
+    )
+    database.commit()
+
+
+def create_exchange_request(data):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        payload = dict(data)
+        payload["listing_id"] = str(payload["listing_id"])
+        payload["status"] = "Bekliyor"
+        payload["created_at"] = firestore.SERVER_TIMESTAMP
+        _firestore_client().collection("exchange_requests").document().set(payload)
+        return
+
+    database = get_db()
+    database.execute(
+        """
+        INSERT INTO exchange_requests
+            (listing_id, receiver_name, receiver_email, request_type, duration,
+             handover_point, handover_date, handover_time, note)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            data["listing_id"], data["receiver_name"], data["receiver_email"],
+            data["request_type"], data["duration"], data["handover_point"],
+            data["handover_date"], data["handover_time"], data["note"],
+        ),
+    )
+    database.commit()
+
+
+def seed_firestore():
+    if not uses_firestore():
+        return False
+
+    client = _firestore_client()
+    if list(client.collection("users").limit(1).stream()):
+        return False
+
+    now = datetime.now(timezone.utc)
+    batch = client.batch()
+    users = {
+        "1": {"display_name": "Deniz A.", "email": "deniz@agu.edu.tr", "is_verified": True},
+        "2": {"display_name": "Ece K.", "email": "ece@agu.edu.tr", "is_verified": True},
+        "3": {"display_name": "Mert Y.", "email": "mert@agu.edu.tr", "is_verified": True},
+    }
+    for user_id, user in users.items():
+        batch.set(client.collection("users").document(user_id), {**user, "created_at": now})
+
+    samples = [
+        ("1", "1", "Bilimsel Hesap Makinesi", "Ders dönemi boyunca kullanılabilir. Pili yeni değiştirildi.", "Elektronik", ["Ödünç", "Takas"], "İyi", 3, "Kütüphane Girişi"),
+        ("2", "2", "Termodinamik Ders Kitabı", "Not alınmamış, temiz durumda ders kitabı.", "Kitap", ["Ücretsiz", "Satış"], "Yeni gibi", 1, "Mühendislik Fakültesi"),
+        ("3", "3", "Mini Tost Makinesi", "Yurt odası için küçük boy; çalışır durumda.", "Mutfak", ["Takas"], "İyi", 2, "Yurt Lobisi"),
+        ("4", "1", "Çizim Seti", "Pergel, cetvel ve gönye seti eksiksizdir.", "Kırtasiye", ["Ödünç", "Ücretsiz"], "İyi", 4, "Kütüphane Girişi"),
+    ]
+    for listing_id, owner_id, title, description, category, modes, condition, reuse_count, handover in samples:
+        batch.set(client.collection("listings").document(listing_id), {
+            "owner_id": owner_id, "title": title, "description": description,
+            "category": category, "exchange_type": modes[0], "exchange_modes": modes,
+            "condition_grade": condition, "reuse_count": reuse_count,
+            "material_tip": "Ürünü mümkün olduğunca uzun süre kullanın ve kullanım ömrü sonunda uygun geri dönüşüm noktasına teslim edin.",
+            "handover_point": handover, "image_filename": None, "image_url": None,
+            "price": 180 if listing_id == "2" else None, "currency": "TRY",
+            "price_status": "Manuel inceleme" if listing_id == "2" else "Fiyat yok",
+            "price_explanation": None, "status": "Aktif", "created_at": now,
+        })
+    batch.commit()
+    return True

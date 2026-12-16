@@ -14,7 +14,19 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-from .db import get_db
+from .repository import (
+    add_user_review,
+    create_exchange_request,
+    create_listing,
+    featured_listings,
+    find_listings,
+    get_listing,
+    get_review,
+    get_user,
+    listing_stats,
+    profile_data,
+    reply_user_review,
+)
 
 
 bp = Blueprint("main", __name__)
@@ -52,6 +64,30 @@ def prepare_listing_image(upload):
     return f"{uuid4().hex}{extension}", None
 
 
+def store_listing_image(upload, image_filename):
+    if not image_filename:
+        return None, None
+
+    if current_app.config.get("IMAGE_BACKEND") == "blob":
+        try:
+            from vercel.blob.sync import put_blob
+
+            blob = put_blob(
+                f"listings/{image_filename}",
+                upload.read(),
+                access="public",
+                add_random_suffix=True,
+                content_type=upload.mimetype,
+            )
+            return blob.url, None
+        except Exception:
+            current_app.logger.exception("Vercel Blob upload failed")
+            return None, "Fotoğraf bulut depolamaya yüklenemedi. Lütfen tekrar deneyin."
+
+    upload.save(os.path.join(current_app.config["UPLOAD_FOLDER"], image_filename))
+    return None, None
+
+
 @bp.get("/uploads/<path:filename>")
 def uploaded_file(filename):
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
@@ -59,30 +95,11 @@ def uploaded_file(filename):
 
 @bp.get("/")
 def index():
-    database = get_db()
-    featured = database.execute(
-        """
-        SELECT listings.*, users.display_name,
-               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
-        FROM listings
-        JOIN users ON users.id = listings.owner_id
-        WHERE listings.status = 'Aktif'
-        ORDER BY listings.created_at DESC, listings.id DESC
-        LIMIT 4
-        """
-    ).fetchall()
-    stats = {
-        "listing_count": database.execute(
-            "SELECT COUNT(*) FROM listings WHERE status = 'Aktif'"
-        ).fetchone()[0],
-        "reuse_count": database.execute(
-            "SELECT COALESCE(SUM(reuse_count), 0) FROM listings"
-        ).fetchone()[0],
-        "category_count": database.execute(
-            "SELECT COUNT(DISTINCT category) FROM listings"
-        ).fetchone()[0],
-    }
-    return render_template("index.html", featured=featured, stats=stats)
+    return render_template(
+        "index.html",
+        featured=featured_listings(),
+        stats=listing_stats(),
+    )
 
 
 @bp.get("/ilanlar")
@@ -90,30 +107,9 @@ def listings():
     search = request.args.get("q", "").strip()
     category = request.args.get("category", "").strip()
     exchange_type = request.args.get("exchange_type", "").strip()
-
-    query = """
-        SELECT listings.*, users.display_name,
-               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
-        FROM listings
-        JOIN users ON users.id = listings.owner_id
-        WHERE listings.status = 'Aktif'
-    """
-    parameters = []
-    if search:
-        query += " AND (listings.title LIKE ? OR listings.description LIKE ?)"
-        parameters.extend([f"%{search}%", f"%{search}%"])
-    if category:
-        query += " AND listings.category = ?"
-        parameters.append(category)
-    if exchange_type:
-        query += " AND EXISTS (SELECT 1 FROM listing_modes WHERE listing_modes.listing_id = listings.id AND listing_modes.mode = ?)"
-        parameters.append(exchange_type)
-    query += " ORDER BY listings.created_at DESC, listings.id DESC"
-
-    results = get_db().execute(query, parameters).fetchall()
     return render_template(
         "listings.html",
-        listings=results,
+        listings=find_listings(search, category, exchange_type),
         categories=CATEGORIES,
         exchange_types=EXCHANGE_TYPES,
         selected_category=category,
@@ -125,18 +121,32 @@ def listings():
 @bp.route("/ilan/yeni", methods=("GET", "POST"))
 def new_listing():
     if request.method == "POST":
-        form = {key: request.form.get(key, "").strip() for key in (
-            "title", "description", "category", "condition_grade",
-            "material_tip", "handover_point", "price", "price_explanation"
-        )}
+        form = {
+            key: request.form.get(key, "").strip()
+            for key in (
+                "title",
+                "description",
+                "category",
+                "condition_grade",
+                "material_tip",
+                "handover_point",
+                "price",
+                "price_explanation",
+            )
+        }
         exchange_modes = list(dict.fromkeys(request.form.getlist("exchange_modes")))
         image_upload = request.files.get("image")
         image_filename, image_error = prepare_listing_image(image_upload)
         error = None
         required_fields = [
-            form["title"], form["description"], form["category"],
-            form["condition_grade"], form["material_tip"], form["handover_point"],
+            form["title"],
+            form["description"],
+            form["category"],
+            form["condition_grade"],
+            form["material_tip"],
+            form["handover_point"],
         ]
+
         try:
             price = float(form["price"].replace(",", ".")) if form["price"] else None
         except ValueError:
@@ -163,38 +173,36 @@ def new_listing():
         if error:
             flash(error, "error")
         else:
-            database = get_db()
             legacy_mode = next(
                 (mode for mode in exchange_modes if mode in NON_SALE_TYPES),
                 "Ücretsiz",
             )
             price_status = "Manuel inceleme" if "Satış" in exchange_modes else "Fiyat yok"
-            cursor = database.execute(
-                """
-                INSERT INTO listings
-                    (owner_id, title, description, category, exchange_type,
-                     condition_grade, material_tip, handover_point, image_filename, price,
-                     currency, price_status, price_explanation)
-                VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?)
-                """,
-                (
-                    form["title"], form["description"], form["category"],
-                    legacy_mode, form["condition_grade"], form["material_tip"],
-                    form["handover_point"], image_filename, price, price_status,
-                    form["price_explanation"] or None,
-                ),
-            )
-            if image_filename:
-                image_upload.save(
-                    os.path.join(current_app.config["UPLOAD_FOLDER"], image_filename)
-                )
-            database.executemany(
-                "INSERT INTO listing_modes (listing_id, mode) VALUES (?, ?)",
-                [(cursor.lastrowid, mode) for mode in exchange_modes],
-            )
-            database.commit()
-            flash("İlan taslak kullanıcı adına yayınlandı.", "success")
-            return redirect(url_for("main.listing_detail", listing_id=cursor.lastrowid))
+            image_url, upload_error = store_listing_image(image_upload, image_filename)
+            if upload_error:
+                flash(upload_error, "error")
+            else:
+                listing_id = create_listing({
+                    "owner_id": "1",
+                    "title": form["title"],
+                    "description": form["description"],
+                    "category": form["category"],
+                    "exchange_type": legacy_mode,
+                    "exchange_modes": exchange_modes,
+                    "condition_grade": form["condition_grade"],
+                    "reuse_count": 0,
+                    "material_tip": form["material_tip"],
+                    "handover_point": form["handover_point"],
+                    "image_filename": image_filename if not image_url else None,
+                    "image_url": image_url,
+                    "price": price,
+                    "currency": "TRY",
+                    "price_status": price_status,
+                    "price_explanation": form["price_explanation"] or None,
+                    "status": "Aktif",
+                })
+                flash("İlan taslak kullanıcı adına yayınlandı.", "success")
+                return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
     return render_template(
         "new_listing.html",
@@ -205,18 +213,9 @@ def new_listing():
     )
 
 
-@bp.get("/ilan/<int:listing_id>")
+@bp.get("/ilan/<listing_id>")
 def listing_detail(listing_id):
-    listing = get_db().execute(
-        """
-        SELECT listings.*, users.display_name, users.is_verified,
-               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
-        FROM listings
-        JOIN users ON users.id = listings.owner_id
-        WHERE listings.id = ?
-        """,
-        (listing_id,),
-    ).fetchone()
+    listing = get_listing(listing_id)
     if listing is None:
         abort(404)
     return render_template(
@@ -226,45 +225,11 @@ def listing_detail(listing_id):
     )
 
 
-@bp.get("/profil/<int:user_id>")
+@bp.get("/profil/<user_id>")
 def profile(user_id):
-    database = get_db()
-    user = database.execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
-    ).fetchone()
+    user, user_listings, reviews, review_stats = profile_data(user_id)
     if user is None:
         abort(404)
-
-    user_listings = database.execute(
-        """
-        SELECT listings.*,
-               (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
-        FROM listings
-        WHERE owner_id = ?
-        ORDER BY created_at DESC, id DESC
-        """,
-        (user_id,),
-    ).fetchall()
-    reviews = database.execute(
-        """
-        SELECT reviews.*, listings.title AS listing_title
-        FROM reviews
-        LEFT JOIN listings ON listings.id = reviews.listing_id
-        WHERE reviews.reviewed_user_id = ?
-        ORDER BY reviews.created_at DESC, reviews.id DESC
-        """,
-        (user_id,),
-    ).fetchall()
-    review_stats = database.execute(
-        """
-        SELECT COUNT(*) AS review_count,
-               COALESCE(AVG(rating), 0) AS average_rating,
-               COALESCE(SUM(CASE WHEN rating <= 2 THEN 1 ELSE 0 END), 0) AS negative_count
-        FROM reviews
-        WHERE reviewed_user_id = ?
-        """,
-        (user_id,),
-    ).fetchone()
     return render_template(
         "profile.html",
         user=user,
@@ -274,11 +239,9 @@ def profile(user_id):
     )
 
 
-@bp.post("/profil/<int:user_id>/yorum")
+@bp.post("/profil/<user_id>/yorum")
 def add_review(user_id):
-    database = get_db()
-    user = database.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
-    if user is None:
+    if get_user(user_id) is None:
         abort(404)
 
     reviewer_name = request.form.get("reviewer_name", "").strip()
@@ -291,10 +254,9 @@ def add_review(user_id):
 
     valid_listing = None
     if listing_id:
-        valid_listing = database.execute(
-            "SELECT id FROM listings WHERE id = ? AND owner_id = ?",
-            (listing_id, user_id),
-        ).fetchone()
+        selected_listing = get_listing(listing_id)
+        if selected_listing and str(selected_listing["owner_id"]) == str(user_id):
+            valid_listing = selected_listing
 
     if not reviewer_name or not comment:
         flash("Yorum için ad ve açıklama alanlarını doldurun.", "error")
@@ -303,26 +265,15 @@ def add_review(user_id):
     elif listing_id and valid_listing is None:
         flash("Bu kullanıcıya ait geçerli bir ürün seçin.", "error")
     else:
-        database.execute(
-            """
-            INSERT INTO reviews
-                (reviewed_user_id, listing_id, reviewer_name, rating, comment)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (user_id, int(listing_id) if listing_id else None, reviewer_name, rating, comment),
-        )
-        database.commit()
+        add_user_review(user_id, listing_id, reviewer_name, rating, comment)
         flash("Değerlendirmen profile eklendi.", "success")
 
     return redirect(url_for("main.profile", user_id=user_id))
 
 
-@bp.post("/yorum/<int:review_id>/yanit")
+@bp.post("/yorum/<review_id>/yanit")
 def reply_to_review(review_id):
-    database = get_db()
-    review = database.execute(
-        "SELECT id, reviewed_user_id FROM reviews WHERE id = ?", (review_id,)
-    ).fetchone()
+    review = get_review(review_id)
     if review is None:
         abort(404)
 
@@ -330,27 +281,16 @@ def reply_to_review(review_id):
     if not seller_reply:
         flash("Yanıt alanı boş bırakılamaz.", "error")
     else:
-        database.execute(
-            """
-            UPDATE reviews
-            SET seller_reply = ?, replied_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-            """,
-            (seller_reply, review_id),
-        )
-        database.commit()
+        reply_user_review(review_id, seller_reply)
         flash("Yanıtın yorumun altına eklendi.", "success")
 
     return redirect(url_for("main.profile", user_id=review["reviewed_user_id"]))
 
 
-@bp.post("/ilan/<int:listing_id>/talep")
+@bp.post("/ilan/<listing_id>/talep")
 def request_listing(listing_id):
-    database = get_db()
-    listing = database.execute(
-        "SELECT id FROM listings WHERE id = ? AND status = 'Aktif'", (listing_id,)
-    ).fetchone()
-    if listing is None:
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] != "Aktif":
         abort(404)
 
     receiver_name = request.form.get("receiver_name", "").strip()
@@ -361,12 +301,7 @@ def request_listing(listing_id):
     handover_date = request.form.get("handover_date", "").strip()
     handover_time = request.form.get("handover_time", "").strip()
     note = request.form.get("note", "").strip()
-    available_modes = {
-        row["mode"]
-        for row in database.execute(
-            "SELECT mode FROM listing_modes WHERE listing_id = ?", (listing_id,)
-        ).fetchall()
-    }
+    available_modes = set(listing["exchange_modes"].split("|"))
 
     if not receiver_name or not receiver_email.endswith("@agu.edu.tr"):
         flash("Adınızı ve geçerli bir AGÜ e-posta adresini girin.", "error")
@@ -379,19 +314,17 @@ def request_listing(listing_id):
     elif not handover_date or not handover_time:
         flash("Teslim tarihi ve saat aralığını seçin.", "error")
     else:
-        database.execute(
-            """
-            INSERT INTO exchange_requests
-                (listing_id, receiver_name, receiver_email, request_type, duration,
-                 handover_point, handover_date, handover_time, note)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                listing_id, receiver_name, receiver_email, request_type, duration,
-                handover_point, handover_date, handover_time, note,
-            ),
-        )
-        database.commit()
+        create_exchange_request({
+            "listing_id": listing_id,
+            "receiver_name": receiver_name,
+            "receiver_email": receiver_email,
+            "request_type": request_type,
+            "duration": duration,
+            "handover_point": handover_point,
+            "handover_date": handover_date,
+            "handover_time": handover_time,
+            "note": note,
+        })
         flash("Talebin kaydedildi. Bu sürümde ilan sahibine bildirim gönderilmiyor.", "success")
 
     return redirect(url_for("main.listing_detail", listing_id=listing_id))

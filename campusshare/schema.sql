@@ -24,6 +24,7 @@ CREATE TABLE listings (
     material_tip TEXT NOT NULL,
     handover_point TEXT NOT NULL,
     image_filename TEXT,
+    image_url TEXT,
     price REAL,
     currency TEXT NOT NULL DEFAULT 'TRY',
     reference_price REAL,

@@ -4,15 +4,21 @@ from flask import Flask
 
 from . import db
 from .routes import bp
+from .repository import seed_firestore
 
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
+    default_backend = (
+        "firestore" if os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON") else "sqlite"
+    )
     app.config.from_mapping(
-        SECRET_KEY="dev-campusshare-change-later",
+        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-campusshare-change-later"),
         DATABASE=os.path.join(app.instance_path, "campusshare.sqlite3"),
         UPLOAD_FOLDER=os.path.join(app.instance_path, "uploads"),
-        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+        MAX_CONTENT_LENGTH=4 * 1024 * 1024,
+        DATA_BACKEND=os.environ.get("DATA_BACKEND", default_backend),
+        IMAGE_BACKEND=("blob" if os.environ.get("BLOB_READ_WRITE_TOKEN") else "local"),
     )
 
     if test_config:
@@ -24,6 +30,9 @@ def create_app(test_config=None):
     app.register_blueprint(bp)
 
     with app.app_context():
-        db.ensure_database()
+        if app.config["DATA_BACKEND"] == "firestore":
+            seed_firestore()
+        else:
+            db.ensure_database()
 
     return app

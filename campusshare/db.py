@@ -38,6 +38,7 @@ def ensure_database():
     }
     listing_new_columns = {
         "image_filename": "TEXT",
+        "image_url": "TEXT",
         "price": "REAL",
         "currency": "TEXT NOT NULL DEFAULT 'TRY'",
         "reference_price": "REAL",

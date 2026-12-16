@@ -83,8 +83,8 @@ if (listingForm) {
       imagePlaceholder.hidden = false;
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      window.alert("Fotoğraf en fazla 5 MB olabilir.");
+    if (file.size > 4 * 1024 * 1024) {
+      window.alert("Fotoğraf en fazla 4 MB olabilir.");
       imageInput.value = "";
       imagePreview.hidden = true;
       imagePlaceholder.hidden = false;
