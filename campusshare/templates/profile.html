@@ -5,7 +5,7 @@
   <header class="account-header">
     <div class="account-person">
       <div class="profile-avatar">{{ user.display_name[0] }}</div>
-      <div><span class="campus-label">Kullanıcı profili</span><h1>{{ user.display_name }}</h1><p>{% if user.is_verified %}✓ AGÜ e-postası doğrulandı{% else %}Doğrulama bekliyor{% endif %}</p></div>
+      <div><span class="campus-label">Kullanıcı profili</span><h1>{{ user.display_name }}</h1><p>{% if user.is_verified %}✓ AGÜ hesabı{% else %}Hesap bilgisi eksik{% endif %}</p></div>
     </div>
     <div class="account-stats">
       <div><strong>{{ "%.1f"|format(stats.average_rating) }}</strong><span>ortalama puan</span></div>

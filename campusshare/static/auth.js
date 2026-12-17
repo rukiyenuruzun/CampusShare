@@ -2,9 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   createUserWithEmailAndPassword,
   getAuth,
-  sendEmailVerification,
   signInWithEmailAndPassword,
-  signOut,
   updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
@@ -57,10 +55,14 @@ document.querySelector("[data-auth-form='register']").addEventListener("submit",
   try {
     const credential = await createUserWithEmailAndPassword(auth, email, form.elements.password.value);
     await updateProfile(credential.user, { displayName: form.elements.display_name.value.trim() });
-    await sendEmailVerification(credential.user);
-    await signOut(auth);
-    form.reset();
-    showMessage("Doğrulama bağlantısını e-postana gönderdik. Bağlantıya tıkladıktan sonra giriş yapabilirsin.", "success");
+    const response = await fetch("/oturum", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: await credential.user.getIdToken(true), next: nextUrl }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    window.location.assign(result.redirect || "/");
   } catch (error) {
     showMessage(readableError(error));
   } finally {
@@ -81,14 +83,6 @@ document.querySelector("[data-auth-form='login']").addEventListener("submit", as
   button.disabled = true;
   try {
     const credential = await signInWithEmailAndPassword(auth, email, form.elements.password.value);
-    await credential.user.reload();
-    if (!credential.user.emailVerified) {
-      await sendEmailVerification(credential.user);
-      await signOut(auth);
-      showMessage("E-posta adresin henüz doğrulanmamış. Yeni bir doğrulama bağlantısı gönderdik.");
-      return;
-    }
-
     const response = await fetch("/oturum", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -11,7 +11,7 @@
     <div class="chips">{% for mode in modes %}<span>{{ mode }}</span>{% endfor %}<span>{{ listing.condition_grade }}</span><span>{{ listing.category }}</span></div>
     <h1>{{ listing.title }}</h1>
     <p class="detail-description">{{ listing.description }}</p>
-    <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>Profili görüntüle →</small></a>{% if listing.is_verified %}<span>AGÜ e-postası doğrulandı</span>{% endif %}</div>
+    <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>Profili görüntüle →</small></a>{% if listing.is_verified %}<span>AGÜ hesabı</span>{% endif %}</div>
 
     {% if listing.price %}
     <section class="price-governance-card">
@@ -80,7 +80,7 @@
       </form>
       {% elif not current_user %}
       <h3>Satıcıya soru sor</h3>
-      <p>Soru sormak için doğrulanmış AGÜ hesabınla giriş yap.</p>
+      <p>Soru sormak için AGÜ hesabınla giriş yap.</p>
       <a class="button primary full" href="{{ url_for('auth.login', next=request.path + '#questions') }}">Giriş yap</a>
       {% else %}
       <h3>İlan soruların</h3>

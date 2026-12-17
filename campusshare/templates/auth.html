@@ -5,10 +5,10 @@
   <div class="auth-intro">
     <p class="eyebrow">AGÜ topluluğu</p>
     <h1>Kampüste güvenle paylaş.</h1>
-    <p>İlan vermek, ürün talep etmek ve satıcıya soru sormak için doğrulanmış <strong>@agu.edu.tr</strong> hesabını kullan.</p>
+    <p>İlan vermek, ürün talep etmek ve satıcıya soru sormak için <strong>@agu.edu.tr</strong> hesabını kullan.</p>
     <ul>
       <li>Yalnızca AGÜ e-posta adresleri</li>
-      <li>E-posta doğrulaması ile güvenli üyelik</li>
+      <li>Şifreni oluşturup doğrudan giriş</li>
       <li>İlan ve yanıt yetkileri hesabına bağlı</li>
     </ul>
   </div>
@@ -39,7 +39,7 @@
       <label>Adın ve soyadın<input name="display_name" autocomplete="name" required></label>
       <label>AGÜ e-posta adresin<input type="email" name="email" autocomplete="email" placeholder="ad.soyad@agu.edu.tr" required></label>
       <label>Şifren<input type="password" name="password" autocomplete="new-password" minlength="6" required></label>
-      <small>En az 6 karakter kullan. Kayıttan sonra e-postana doğrulama bağlantısı gönderilir.</small>
+      <small>En az 6 karakter kullan. Hesabın oluşturulunca doğrudan giriş yaparsın.</small>
       <button class="button primary full" type="submit" {% if not auth_ready %}disabled{% endif %}>Hesap oluştur</button>
     </form>
   </div>

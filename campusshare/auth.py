@@ -87,8 +87,8 @@ def create_session():
         return jsonify(error="Giriş doğrulanamadı. Lütfen tekrar dene."), 401
 
     email = decoded.get("email", "").casefold()
-    if not decoded.get("email_verified") or not is_agu_email(email):
-        return jsonify(error="Yalnızca doğrulanmış @agu.edu.tr hesapları kullanılabilir."), 403
+    if not is_agu_email(email):
+        return jsonify(error="Yalnızca @agu.edu.tr hesapları kullanılabilir."), 403
 
     display_name = (decoded.get("name") or email.split("@", 1)[0]).strip()
     user = upsert_authenticated_user(decoded["uid"], email, display_name)

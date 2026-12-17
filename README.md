@@ -4,8 +4,9 @@ Live demo: https://campus-share-orpin.vercel.app/
 
 ## Authentication setup
 
-CampusShare uses Firebase Authentication with email/password accounts. Only verified
-`@agu.edu.tr` addresses can create an application session.
+CampusShare uses Firebase Authentication with email/password accounts. Only
+`@agu.edu.tr` addresses can create an application session; email verification is
+not required in the current prototype.
 
 1. Enable **Email/Password** in Firebase Console → Authentication → Sign-in method.
 2. Create a Firebase Web App in Project Settings.
