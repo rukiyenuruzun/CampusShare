@@ -23,9 +23,53 @@
 
     <section class="passport">
       <p class="eyebrow">ReUse Passport Lite</p>
-      <div class="passport-row"><span>Ürün durumu</span><strong>{{ listing.condition_grade }}</strong></div>
+      {% if listing.brand %}<div class="passport-row"><span>Marka</span><strong>{{ listing.brand }}</strong></div>{% endif %}
+      <div class="passport-row"><span>Durum notu</span><strong>{{ passport.grade_label }}</strong></div>
+      <div class="passport-row"><span>Durum kaynağı</span><strong>Satıcı Beyanı ({{ passport.condition_source }})</strong></div>
+      <div class="passport-row"><span>Güvenlik durumu</span><strong class="status-badge safety-{{ passport.listing_safety|lower|replace(' ', '-') }}">{{ passport.safety_label }}</strong></div>
+      <div class="passport-row"><span>Yayın durumu</span><strong class="status-badge pub-{{ passport.publication_status|lower|replace(' ', '-') }}">{{ passport.publication_label }}</strong></div>
       <div class="passport-row"><span>Yeniden kullanım</span><strong>{{ listing.reuse_count }} kez</strong></div>
+      <div class="passport-row"><span>Son doğrulama</span><strong>{{ passport.verification_label }}</strong></div>
+      <div class="passport-row"><span>İtiraz (Disputed) sayısı</span><strong>{{ passport.disputed_count }}</strong></div>
+      {% if passport.defect_notes %}<div class="passport-tip"><span>Kusur / durum notları</span><p>{{ passport.defect_notes }}</p></div>{% endif %}
+      {% if passport.answers %}
+      <details class="passport-answers-details">
+        <summary>Durum anketi yanıtlarını gör ({{ passport.answers|length }} soru)</summary>
+        <ul class="passport-answer-list">
+          {% for item in passport.answers %}
+          <li><span><strong>{{ item.id }}:</strong> {{ item.question }}</span><b>{{ item.answer }}</b></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
       <div class="passport-tip"><span>Malzeme ve kullanım ömrü sonu</span><p>{{ listing.material_tip }}</p></div>
+      <p class="passport-disclaimer-note">{{ passport.disclaimer }}</p>
+    </section>
+
+    <section class="buyer-verification-card">
+      <p class="eyebrow">Teslim sonrası doğrulama</p>
+      <h2>Alıcı geri bildirimi</h2>
+      <p>Teslim aldıktan sonra ürünün ilandaki beyana uygun olup olmadığını bildir. İtiraz kaydı orijinal satıcı beyanını silmez, profilde itiraz sayısı olarak görünür.</p>
+      <form method="post" action="{{ url_for('main.verify_listing_handover', listing_id=listing.id) }}" class="stacked-form" data-buyer-verification-form>
+        <div class="segmented-control">
+          <label><input type="radio" name="feedback_type" value="Buyer Confirmed" checked><span>✓ Alıcı Onayladı</span></label>
+          <label><input type="radio" name="feedback_type" value="Disputed"><span>! İtiraz Et (Disputed)</span></label>
+        </div>
+        <label><span data-dispute-note-label>Teslim sonrası not (isteğe bağlı)</span>
+          <textarea name="dispute_note" rows="2" placeholder="Ürün durumu beyanla uyuşuyor mu? Varsa eksikleri yaz."></textarea>
+        </label>
+        <button class="button secondary" type="submit">Doğrulamayı kaydet</button>
+      </form>
+      {% if passport.dispute_history %}
+      <div class="dispute-history-box">
+        <strong>İtiraz geçmişi ({{ passport.disputed_count }})</strong>
+        <ul>
+          {% for entry in passport.dispute_history %}
+          <li>{{ entry.note or 'Açıklama belirtilmedi.' }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
     </section>
   </article>
 
@@ -37,7 +81,11 @@
       <span>Önerilen teslim noktası</span>
       <strong>{{ listing.handover_point }}</strong>
     </div>
+    {% if listing.status == 'Aktif' %}
     <button class="button primary full" type="button" data-open-request>Ürünü talep et</button>
+    {% else %}
+    <div class="status-hold-note">Bu ilan şu an <strong>{{ listing.status }}</strong> durumunda olduğu için talep oluşturulamaz.</div>
+    {% endif %}
     <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>AGÜ e-postasıyla güvenli talep</strong><br>Telefon numarası veya yurt oda bilgisi gerekmez.</p></div>
   </aside>
 </section>

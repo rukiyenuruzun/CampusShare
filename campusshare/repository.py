@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from flask import current_app
 
 from .db import get_db
+from .passport import parse_json_field, record_buyer_feedback_state
 
 
 def uses_firestore():
@@ -155,14 +156,31 @@ def create_listing(data):
         INSERT INTO listings
             (owner_id, title, description, category, exchange_type,
              condition_grade, material_tip, handover_point, image_filename, image_url,
-             price, currency, price_status, price_explanation)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?)
+             price, currency, price_status, price_explanation,
+             brand, condition_answers_json, passport_grade, condition_source,
+             listing_safety, publication_status, reason_codes_json, defect_notes,
+             exchange_verification, disputed_count, dispute_history_json, dispute_notes,
+             status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             data["owner_id"], data["title"], data["description"], data["category"],
             data["exchange_type"], data["condition_grade"], data["material_tip"],
             data["handover_point"], data.get("image_filename"), data.get("image_url"),
             data.get("price"), data["price_status"], data.get("price_explanation"),
+            data.get("brand"),
+            json.dumps(data.get("condition_answers") or {}, ensure_ascii=False),
+            data.get("passport_grade"),
+            data.get("condition_source", "Seller Reported"),
+            data.get("listing_safety", "Clear"),
+            data.get("publication_status", "Published"),
+            json.dumps(data.get("reason_codes") or [], ensure_ascii=False),
+            data.get("defect_notes") or "",
+            data.get("exchange_verification", "Seller Reported"),
+            int(data.get("disputed_count", 0)),
+            json.dumps(data.get("dispute_history") or [], ensure_ascii=False),
+            data.get("dispute_notes"),
+            data.get("status", "Aktif"),
         ),
     )
     database.executemany(
@@ -228,6 +246,15 @@ def profile_data(user_id):
             "review_count": len(reviews),
             "average_rating": sum(ratings) / len(ratings) if ratings else 0,
             "negative_count": sum(rating <= 2 for rating in ratings),
+            "disputed_count": sum(int(item.get("disputed_count") or 0) for item in listings),
+            "latest_verification": next(
+                (
+                    item.get("exchange_verification")
+                    for item in listings
+                    if item.get("exchange_verification") in ("Disputed", "Buyer Confirmed")
+                ),
+                "Seller Reported",
+            ),
         }
         return user, listings, reviews, stats
 
@@ -248,7 +275,7 @@ def profile_data(user_id):
         """,
         (user_id,),
     ).fetchall()
-    stats = database.execute(
+    raw_stats = database.execute(
         """
         SELECT COUNT(*) AS review_count, COALESCE(AVG(rating), 0) AS average_rating,
                COALESCE(SUM(CASE WHEN rating <= 2 THEN 1 ELSE 0 END), 0) AS negative_count
@@ -256,7 +283,63 @@ def profile_data(user_id):
         """,
         (user_id,),
     ).fetchone()
+    disputed_total = sum(int(item["disputed_count"] or 0) for item in listings)
+    latest_verification = next(
+        (
+            item["exchange_verification"]
+            for item in listings
+            if item["exchange_verification"] in ("Disputed", "Buyer Confirmed")
+        ),
+        "Seller Reported",
+    )
+    stats = {
+        "review_count": raw_stats["review_count"],
+        "average_rating": raw_stats["average_rating"],
+        "negative_count": raw_stats["negative_count"],
+        "disputed_count": disputed_total,
+        "latest_verification": latest_verification,
+    }
     return user, listings, reviews, stats
+
+
+def record_listing_buyer_feedback(listing_id, feedback_type, note=""):
+    listing = get_listing(listing_id)
+    if listing is None:
+        return None
+
+    if uses_firestore():
+        existing_history = listing.get("dispute_history") or []
+        updated = record_buyer_feedback_state(existing_history, feedback_type, note)
+        _firestore_client().collection("listings").document(str(listing_id)).update({
+            "exchange_verification": updated["exchange_verification"],
+            "disputed_count": updated["disputed_count"],
+            "dispute_history": updated["dispute_history"],
+            "dispute_notes": updated["dispute_notes"] or listing.get("dispute_notes"),
+        })
+        return updated
+
+    existing_history = parse_json_field(listing["dispute_history_json"], [])
+    updated = record_buyer_feedback_state(existing_history, feedback_type, note)
+    database = get_db()
+    database.execute(
+        """
+        UPDATE listings
+        SET exchange_verification = ?,
+            disputed_count = ?,
+            dispute_history_json = ?,
+            dispute_notes = ?
+        WHERE id = ?
+        """,
+        (
+            updated["exchange_verification"],
+            updated["disputed_count"],
+            json.dumps(updated["dispute_history"], ensure_ascii=False),
+            updated["dispute_notes"] or listing["dispute_notes"],
+            listing_id,
+        ),
+    )
+    database.commit()
+    return updated
 
 
 def add_user_review(user_id, listing_id, reviewer_name, rating, comment):

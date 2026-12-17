@@ -45,6 +45,18 @@ def ensure_database():
         "price_ceiling": "REAL",
         "price_status": "TEXT NOT NULL DEFAULT 'Fiyat yok'",
         "price_explanation": "TEXT",
+        "brand": "TEXT",
+        "condition_answers_json": "TEXT",
+        "passport_grade": "TEXT",
+        "condition_source": "TEXT NOT NULL DEFAULT 'Seller Reported'",
+        "listing_safety": "TEXT NOT NULL DEFAULT 'Clear'",
+        "publication_status": "TEXT NOT NULL DEFAULT 'Published'",
+        "reason_codes_json": "TEXT",
+        "defect_notes": "TEXT",
+        "exchange_verification": "TEXT NOT NULL DEFAULT 'Seller Reported'",
+        "disputed_count": "INTEGER NOT NULL DEFAULT 0",
+        "dispute_history_json": "TEXT",
+        "dispute_notes": "TEXT",
     }
     for column_name, column_type in listing_new_columns.items():
         if column_name not in listing_columns:
