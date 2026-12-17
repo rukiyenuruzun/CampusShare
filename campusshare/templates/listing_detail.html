@@ -37,11 +37,60 @@
       <span>Önerilen teslim noktası</span>
       <strong>{{ listing.handover_point }}</strong>
     </div>
-    <button class="button primary full" type="button" data-open-request>Ürünü talep et</button>
+    {% if current_user and current_user.id|string != listing.owner_id|string %}<button class="button primary full" type="button" data-open-request>Ürünü talep et</button>{% elif not current_user %}<a class="button primary full" href="{{ url_for('auth.login', next=request.path) }}">Talep etmek için giriş yap</a>{% else %}<span class="owner-listing-note">Bu ilan sana ait</span>{% endif %}
     <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>AGÜ e-postasıyla güvenli talep</strong><br>Telefon numarası veya yurt oda bilgisi gerekmez.</p></div>
   </aside>
 </section>
 
+<section class="questions-section section-shell compact-top" id="questions">
+  <div class="questions-heading">
+    <div><p class="eyebrow">Ürün hakkında</p><h2>Satıcıya sorulanlar</h2><p>Ürünün durumu, içeriği veya teslim ayrıntıları hakkında soru sorabilirsin.</p></div>
+    <span>{{ questions|length }} soru</span>
+  </div>
+
+  <div class="questions-layout">
+    <div class="question-list">
+      {% for item in questions %}
+      <article class="question-card">
+        <div class="question-meta"><strong>{{ item.asker_name }}</strong><span>Sordu</span></div>
+        <p>{{ item.question }}</p>
+        {% if item.answer %}
+        <div class="question-answer"><span>Satıcının yanıtı</span><p>{{ item.answer }}</p></div>
+        {% elif current_user and current_user.id|string == listing.owner_id|string %}
+        <form method="post" action="{{ url_for('main.answer_question', question_id=item.id) }}" class="question-answer-form">
+          <textarea name="answer" rows="2" maxlength="500" required placeholder="Soruyu açık ve yardımcı olacak şekilde yanıtla."></textarea>
+          <button class="button secondary" type="submit">Yanıtla</button>
+        </form>
+        {% else %}
+        <span class="question-pending">Satıcının yanıtı bekleniyor</span>
+        {% endif %}
+      </article>
+      {% else %}
+      <div class="question-empty"><strong>Henüz soru sorulmamış.</strong><p>İlk soruyu sen sorabilirsin.</p></div>
+      {% endfor %}
+    </div>
+
+    <aside class="ask-card">
+      {% if current_user and current_user.id|string != listing.owner_id|string %}
+      <h3>Bir şey mi merak ettin?</h3>
+      <p>Sorun ve satıcının yanıtı bu ilanda herkese açık görünür.</p>
+      <form method="post" action="{{ url_for('main.ask_listing_question', listing_id=listing.id) }}">
+        <textarea name="question" rows="4" maxlength="500" required placeholder="Örn. Kutusu ve şarj kablosu dahil mi?"></textarea>
+        <button class="button primary full" type="submit">Soruyu gönder</button>
+      </form>
+      {% elif not current_user %}
+      <h3>Satıcıya soru sor</h3>
+      <p>Soru sormak için doğrulanmış AGÜ hesabınla giriş yap.</p>
+      <a class="button primary full" href="{{ url_for('auth.login', next=request.path + '#questions') }}">Giriş yap</a>
+      {% else %}
+      <h3>İlan soruların</h3>
+      <p>Yeni bir soru geldiğinde burada yanıtlayabilirsin.</p>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+
+{% if current_user and current_user.id|string != listing.owner_id|string %}
 <dialog class="request-dialog" id="request-dialog">
   <form method="post" action="{{ url_for('main.request_listing', listing_id=listing.id) }}" class="request-flow" data-request-flow>
     <div class="dialog-header">
@@ -91,10 +140,7 @@
 
     <section class="flow-step" data-step="2">
       <div class="privacy-banner"><span aria-hidden="true">✓</span><p><strong>Gizlilik korumalı teslim</strong><br>Üniversite e-postan ve telefon numaran diğer kullanıcıya gösterilmez.</p></div>
-      <div class="field-grid">
-        <label>Adın<input name="receiver_name" required></label>
-        <label>AGÜ e-posta adresin<input type="email" name="receiver_email" placeholder="ad.soyad@agu.edu.tr" required></label>
-      </div>
+      <div class="signed-in-request"><span>Talep eden</span><strong>{% if current_user %}{{ current_user.display_name }} · {{ current_user.email }}{% else %}Giriş yaptıktan sonra hesabın kullanılacak{% endif %}</strong></div>
       <label>Güvenli kampüs teslim noktası
         <select name="handover_point" required>{% for point in handover_points %}<option {% if point == listing.handover_point %}selected{% endif %}>{{ point }}</option>{% endfor %}</select>
       </label>
@@ -109,4 +155,5 @@
     </section>
   </form>
 </dialog>
+{% endif %}
 {% endblock %}

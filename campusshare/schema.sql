@@ -1,11 +1,13 @@
 DROP TABLE IF EXISTS exchange_requests;
 DROP TABLE IF EXISTS reviews;
+DROP TABLE IF EXISTS listing_questions;
 DROP TABLE IF EXISTS listing_modes;
 DROP TABLE IF EXISTS listings;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    firebase_uid TEXT UNIQUE,
     display_name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     is_verified INTEGER NOT NULL DEFAULT 0,
@@ -71,6 +73,19 @@ CREATE TABLE reviews (
     replied_at TIMESTAMP,
     FOREIGN KEY (reviewed_user_id) REFERENCES users (id),
     FOREIGN KEY (listing_id) REFERENCES listings (id)
+);
+
+CREATE TABLE listing_questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id INTEGER NOT NULL,
+    asker_id INTEGER NOT NULL,
+    asker_name TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    answered_at TIMESTAMP,
+    FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE,
+    FOREIGN KEY (asker_id) REFERENCES users (id)
 );
 
 INSERT INTO users (display_name, email, is_verified) VALUES

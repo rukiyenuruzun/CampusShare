@@ -1,10 +1,9 @@
-import json
-import os
 from datetime import datetime, timezone
 
 from flask import current_app
 
 from .db import get_db
+from .firebase_service import firestore_client
 
 
 def uses_firestore():
@@ -12,17 +11,7 @@ def uses_firestore():
 
 
 def _firestore_client():
-    import firebase_admin
-    from firebase_admin import credentials, firestore
-
-    if not firebase_admin._apps:
-        service_account = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
-        if service_account:
-            credential = credentials.Certificate(json.loads(service_account))
-            firebase_admin.initialize_app(credential)
-        else:
-            firebase_admin.initialize_app()
-    return firestore.client()
+    return firestore_client()
 
 
 def _document_data(document):
@@ -197,10 +186,133 @@ def get_listing(listing_id):
 
 
 def get_user(user_id):
+    if user_id is None:
+        return None
     if uses_firestore():
         document = _firestore_client().collection("users").document(str(user_id)).get()
         return _document_data(document) if document.exists else None
     return get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def upsert_authenticated_user(firebase_uid, email, display_name):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        reference = _firestore_client().collection("users").document(firebase_uid)
+        document = reference.get()
+        if document.exists:
+            reference.update({
+                "display_name": display_name,
+                "email": email,
+                "is_verified": True,
+                "last_login_at": firestore.SERVER_TIMESTAMP,
+            })
+        else:
+            reference.set({
+                "firebase_uid": firebase_uid,
+                "display_name": display_name,
+                "email": email,
+                "is_verified": True,
+                "created_at": firestore.SERVER_TIMESTAMP,
+                "last_login_at": firestore.SERVER_TIMESTAMP,
+            })
+        return get_user(firebase_uid)
+
+    database = get_db()
+    existing = database.execute(
+        "SELECT * FROM users WHERE firebase_uid = ? OR email = ?",
+        (firebase_uid, email),
+    ).fetchone()
+    if existing:
+        database.execute(
+            "UPDATE users SET firebase_uid = ?, display_name = ?, is_verified = 1 WHERE id = ?",
+            (firebase_uid, display_name, existing["id"]),
+        )
+        user_id = existing["id"]
+    else:
+        cursor = database.execute(
+            "INSERT INTO users (firebase_uid, display_name, email, is_verified) VALUES (?, ?, ?, 1)",
+            (firebase_uid, display_name, email),
+        )
+        user_id = cursor.lastrowid
+    database.commit()
+    return get_user(user_id)
+
+
+def listing_questions(listing_id):
+    if uses_firestore():
+        documents = _firestore_client().collection("listing_questions").where(
+            "listing_id", "==", str(listing_id)
+        ).stream()
+        questions = [_document_data(document) for document in documents]
+        questions.sort(key=_timestamp_value, reverse=True)
+        return questions
+
+    return get_db().execute(
+        """
+        SELECT * FROM listing_questions
+        WHERE listing_id = ? ORDER BY created_at DESC, id DESC
+        """,
+        (listing_id,),
+    ).fetchall()
+
+
+def add_listing_question(listing_id, asker_id, asker_name, question):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        reference = _firestore_client().collection("listing_questions").document()
+        reference.set({
+            "listing_id": str(listing_id),
+            "asker_id": str(asker_id),
+            "asker_name": asker_name,
+            "question": question,
+            "answer": None,
+            "created_at": firestore.SERVER_TIMESTAMP,
+        })
+        return reference.id
+
+    database = get_db()
+    cursor = database.execute(
+        """
+        INSERT INTO listing_questions (listing_id, asker_id, asker_name, question)
+        VALUES (?, ?, ?, ?)
+        """,
+        (listing_id, asker_id, asker_name, question),
+    )
+    database.commit()
+    return cursor.lastrowid
+
+
+def get_listing_question(question_id):
+    if uses_firestore():
+        document = _firestore_client().collection("listing_questions").document(
+            str(question_id)
+        ).get()
+        return _document_data(document) if document.exists else None
+    return get_db().execute(
+        "SELECT * FROM listing_questions WHERE id = ?", (question_id,)
+    ).fetchone()
+
+
+def answer_listing_question(question_id, answer):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        _firestore_client().collection("listing_questions").document(
+            str(question_id)
+        ).update({"answer": answer, "answered_at": firestore.SERVER_TIMESTAMP})
+        return
+    database = get_db()
+    database.execute(
+        """
+        UPDATE listing_questions
+        SET answer = ?, answered_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (answer, question_id),
+    )
+    database.commit()
 
 
 def profile_data(user_id):

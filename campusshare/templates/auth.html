@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Giriş ve Kayıt · CampusShare{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-intro">
+    <p class="eyebrow">AGÜ topluluğu</p>
+    <h1>Kampüste güvenle paylaş.</h1>
+    <p>İlan vermek, ürün talep etmek ve satıcıya soru sormak için doğrulanmış <strong>@agu.edu.tr</strong> hesabını kullan.</p>
+    <ul>
+      <li>Yalnızca AGÜ e-posta adresleri</li>
+      <li>E-posta doğrulaması ile güvenli üyelik</li>
+      <li>İlan ve yanıt yetkileri hesabına bağlı</li>
+    </ul>
+  </div>
+
+  <div class="auth-card">
+    {% if not auth_ready %}
+    <div class="auth-setup-warning">
+      <strong>Firebase web ayarları bekleniyor</strong>
+      <p>Giriş ekranı hazır; Vercel ortam değişkenleri eklendiğinde aktif olacak.</p>
+    </div>
+    {% endif %}
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="active" data-auth-tab="login">Giriş yap</button>
+      <button type="button" data-auth-tab="register">Kayıt ol</button>
+    </div>
+
+    <div class="auth-message" data-auth-message hidden></div>
+
+    <form class="auth-form active" data-auth-form="login">
+      <div><p class="eyebrow">Tekrar hoş geldin</p><h2>Hesabına giriş yap</h2></div>
+      <label>AGÜ e-posta adresin<input type="email" name="email" autocomplete="email" placeholder="ad.soyad@agu.edu.tr" required></label>
+      <label>Şifren<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
+      <button class="button primary full" type="submit" {% if not auth_ready %}disabled{% endif %}>Giriş yap</button>
+    </form>
+
+    <form class="auth-form" data-auth-form="register">
+      <div><p class="eyebrow">Yeni hesap</p><h2>CampusShare'a katıl</h2></div>
+      <label>Adın ve soyadın<input name="display_name" autocomplete="name" required></label>
+      <label>AGÜ e-posta adresin<input type="email" name="email" autocomplete="email" placeholder="ad.soyad@agu.edu.tr" required></label>
+      <label>Şifren<input type="password" name="password" autocomplete="new-password" minlength="6" required></label>
+      <small>En az 6 karakter kullan. Kayıttan sonra e-postana doğrulama bağlantısı gönderilir.</small>
+      <button class="button primary full" type="submit" {% if not auth_ready %}disabled{% endif %}>Hesap oluştur</button>
+    </form>
+  </div>
+</section>
+
+<script id="firebase-config" type="application/json">{{ firebase_config|tojson }}</script>
+<div data-auth-next="{{ next_url }}"></div>
+{% if auth_ready %}<script type="module" src="{{ url_for('static', filename='auth.js') }}"></script>{% endif %}
+{% endblock %}

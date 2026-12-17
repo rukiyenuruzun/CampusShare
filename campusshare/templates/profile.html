@@ -40,7 +40,7 @@
         <article class="review-card">
           <div class="review-meta"><div><strong>{{ review.reviewer_name }}</strong>{% if review.listing_title %}<span>{{ review.listing_title }}</span>{% endif %}</div><div class="stars" aria-label="5 üzerinden {{ review.rating }} yıldız">{{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}</div></div>
           <p>{{ review.comment }}</p>
-          {% if review.seller_reply %}<div class="seller-reply"><span>Satıcının yanıtı</span><p>{{ review.seller_reply }}</p></div>{% else %}<details class="reply-box"><summary>Satıcı olarak yanıtla</summary><form method="post" action="{{ url_for('main.reply_to_review', review_id=review.id) }}"><textarea name="seller_reply" rows="2" required placeholder="Yoruma açıklayıcı bir yanıt yaz."></textarea><button class="button secondary" type="submit">Yanıtla</button></form></details>{% endif %}
+          {% if review.seller_reply %}<div class="seller-reply"><span>Satıcının yanıtı</span><p>{{ review.seller_reply }}</p></div>{% elif current_user and current_user.id|string == user.id|string %}<details class="reply-box"><summary>Satıcı olarak yanıtla</summary><form method="post" action="{{ url_for('main.reply_to_review', review_id=review.id) }}"><textarea name="seller_reply" rows="2" required placeholder="Yoruma açıklayıcı bir yanıt yaz."></textarea><button class="button secondary" type="submit">Yanıtla</button></form></details>{% endif %}
         </article>
         {% else %}<div class="catalog-empty"><h2>Henüz değerlendirme yok.</h2></div>{% endfor %}
       </div>
@@ -49,13 +49,18 @@
     <aside class="account-review-form">
       <h2>Değerlendirme ekle</h2>
       <p>Yorum silinemez; satıcı yalnızca cevap verebilir.</p>
+      {% if current_user and current_user.id|string != user.id|string %}
       <form method="post" action="{{ url_for('main.add_review', user_id=user.id) }}" class="stacked-form">
-        <label>Görünen adın<input name="reviewer_name" required></label>
         <label>İlgili ürün<select name="listing_id"><option value="">Genel profil deneyimi</option>{% for listing in listings %}<option value="{{ listing.id }}">{{ listing.title }}</option>{% endfor %}</select></label>
         <label>Puan<select name="rating" required><option value="5">5 - Çok iyi</option><option value="4">4 - İyi</option><option value="3">3 - Orta</option><option value="2">2 - Kötü</option><option value="1">1 - Çok kötü</option></select></label>
         <label>Yorumun<textarea name="comment" rows="4" required></textarea></label>
         <button class="catalog-filter-button" type="submit">Değerlendirmeyi yayınla</button>
       </form>
+      {% elif not current_user %}
+      <a class="button primary full review-login" href="{{ url_for('auth.login', next=request.path) }}">Değerlendirmek için giriş yap</a>
+      {% else %}
+      <p class="own-profile-note">Kendi profiline değerlendirme ekleyemezsin.</p>
+      {% endif %}
     </aside>
   </section>
 </section>

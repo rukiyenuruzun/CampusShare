@@ -6,6 +6,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
@@ -14,16 +15,21 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
+from .auth import login_required
 from .repository import (
+    add_listing_question,
     add_user_review,
+    answer_listing_question,
     create_exchange_request,
     create_listing,
     featured_listings,
     find_listings,
     get_listing,
+    get_listing_question,
     get_review,
     get_user,
     listing_stats,
+    listing_questions,
     profile_data,
     reply_user_review,
 )
@@ -119,6 +125,7 @@ def listings():
 
 
 @bp.route("/ilan/yeni", methods=("GET", "POST"))
+@login_required
 def new_listing():
     if request.method == "POST":
         form = {
@@ -183,7 +190,7 @@ def new_listing():
                 flash(upload_error, "error")
             else:
                 listing_id = create_listing({
-                    "owner_id": "1",
+                    "owner_id": g.user["id"],
                     "title": form["title"],
                     "description": form["description"],
                     "category": form["category"],
@@ -221,7 +228,59 @@ def listing_detail(listing_id):
     return render_template(
         "listing_detail.html",
         listing=listing,
+        questions=listing_questions(listing_id),
         handover_points=HANDOVER_POINTS,
+    )
+
+
+@bp.post("/ilan/<listing_id>/soru")
+@login_required
+def ask_listing_question(listing_id):
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] != "Aktif":
+        abort(404)
+
+    question = request.form.get("question", "").strip()
+    if not question:
+        flash("Sorunu yazmadan gönderemezsin.", "error")
+    elif len(question) > 500:
+        flash("Soru en fazla 500 karakter olabilir.", "error")
+    elif str(listing["owner_id"]) == str(g.user["id"]):
+        flash("Kendi ilanına soru soramazsın.", "error")
+    else:
+        add_listing_question(
+            listing_id,
+            g.user["id"],
+            g.user["display_name"],
+            question,
+        )
+        flash("Sorun satıcıya iletildi.", "success")
+
+    return redirect(url_for("main.listing_detail", listing_id=listing_id) + "#questions")
+
+
+@bp.post("/soru/<question_id>/yanit")
+@login_required
+def answer_question(question_id):
+    question = get_listing_question(question_id)
+    if question is None:
+        abort(404)
+    listing = get_listing(question["listing_id"])
+    if listing is None:
+        abort(404)
+    if str(listing["owner_id"]) != str(g.user["id"]):
+        abort(403)
+
+    answer = request.form.get("answer", "").strip()
+    if not answer:
+        flash("Yanıt alanı boş bırakılamaz.", "error")
+    elif len(answer) > 500:
+        flash("Yanıt en fazla 500 karakter olabilir.", "error")
+    else:
+        answer_listing_question(question_id, answer)
+        flash("Yanıtın ilanda yayınlandı.", "success")
+    return redirect(
+        url_for("main.listing_detail", listing_id=question["listing_id"]) + "#questions"
     )
 
 
@@ -240,11 +299,12 @@ def profile(user_id):
 
 
 @bp.post("/profil/<user_id>/yorum")
+@login_required
 def add_review(user_id):
     if get_user(user_id) is None:
         abort(404)
 
-    reviewer_name = request.form.get("reviewer_name", "").strip()
+    reviewer_name = g.user["display_name"]
     comment = request.form.get("comment", "").strip()
     listing_id = request.form.get("listing_id", "").strip()
     try:
@@ -258,8 +318,10 @@ def add_review(user_id):
         if selected_listing and str(selected_listing["owner_id"]) == str(user_id):
             valid_listing = selected_listing
 
-    if not reviewer_name or not comment:
-        flash("Yorum için ad ve açıklama alanlarını doldurun.", "error")
+    if str(g.user["id"]) == str(user_id):
+        flash("Kendi profiline değerlendirme ekleyemezsin.", "error")
+    elif not comment:
+        flash("Yorum alanını doldurun.", "error")
     elif rating not in range(1, 6):
         flash("1 ile 5 arasında bir puan seçin.", "error")
     elif listing_id and valid_listing is None:
@@ -272,10 +334,13 @@ def add_review(user_id):
 
 
 @bp.post("/yorum/<review_id>/yanit")
+@login_required
 def reply_to_review(review_id):
     review = get_review(review_id)
     if review is None:
         abort(404)
+    if str(review["reviewed_user_id"]) != str(g.user["id"]):
+        abort(403)
 
     seller_reply = request.form.get("seller_reply", "").strip()
     if not seller_reply:
@@ -288,13 +353,14 @@ def reply_to_review(review_id):
 
 
 @bp.post("/ilan/<listing_id>/talep")
+@login_required
 def request_listing(listing_id):
     listing = get_listing(listing_id)
     if listing is None or listing["status"] != "Aktif":
         abort(404)
 
-    receiver_name = request.form.get("receiver_name", "").strip()
-    receiver_email = request.form.get("receiver_email", "").strip()
+    receiver_name = g.user["display_name"]
+    receiver_email = g.user["email"]
     request_type = request.form.get("request_type", "").strip()
     duration = request.form.get("duration", "").strip()
     handover_point = request.form.get("handover_point", "").strip()
@@ -303,8 +369,8 @@ def request_listing(listing_id):
     note = request.form.get("note", "").strip()
     available_modes = set(listing["exchange_modes"].split("|"))
 
-    if not receiver_name or not receiver_email.endswith("@agu.edu.tr"):
-        flash("Adınızı ve geçerli bir AGÜ e-posta adresini girin.", "error")
+    if str(listing["owner_id"]) == str(g.user["id"]):
+        flash("Kendi ilanına talep gönderemezsin.", "error")
     elif request_type not in available_modes:
         flash("Geçerli bir talep türü seçin.", "error")
     elif request_type == "Ödünç" and not duration:

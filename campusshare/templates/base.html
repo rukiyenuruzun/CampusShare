@@ -18,6 +18,12 @@
       <a href="{{ url_for('main.listings') }}">İlanlar</a>
       <a href="{{ url_for('main.new_listing') }}">İlan ver</a>
       <a href="{{ url_for('main.roadmap') }}">Yol haritası</a>
+      {% if current_user %}
+      <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">Çıkış</button></form>
+      {% else %}
+      <a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>
+      {% endif %}
     </nav>
   </header>
 

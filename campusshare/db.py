@@ -32,6 +32,15 @@ def ensure_database():
     if table is None:
         init_db()
 
+    user_columns = {
+        row["name"] for row in database.execute("PRAGMA table_info(users)").fetchall()
+    }
+    if "firebase_uid" not in user_columns:
+        database.execute("ALTER TABLE users ADD COLUMN firebase_uid TEXT")
+        database.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS users_firebase_uid_idx ON users(firebase_uid)"
+        )
+
     listing_columns = {
         row["name"]
         for row in database.execute("PRAGMA table_info(listings)").fetchall()
@@ -114,6 +123,23 @@ def ensure_database():
             replied_at TIMESTAMP,
             FOREIGN KEY (reviewed_user_id) REFERENCES users (id),
             FOREIGN KEY (listing_id) REFERENCES listings (id)
+        )
+        """
+    )
+
+    database.execute(
+        """
+        CREATE TABLE IF NOT EXISTS listing_questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            listing_id INTEGER NOT NULL,
+            asker_id INTEGER NOT NULL,
+            asker_name TEXT NOT NULL,
+            question TEXT NOT NULL,
+            answer TEXT,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            answered_at TIMESTAMP,
+            FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE,
+            FOREIGN KEY (asker_id) REFERENCES users (id)
         )
         """
     )

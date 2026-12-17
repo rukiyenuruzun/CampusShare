@@ -4,6 +4,7 @@ import tempfile
 from flask import Flask
 
 from . import db
+from .auth import bp as auth_bp
 from .routes import bp
 from .repository import seed_firestore
 
@@ -21,6 +22,15 @@ def create_app(test_config=None):
         MAX_CONTENT_LENGTH=4 * 1024 * 1024,
         DATA_BACKEND=os.environ.get("DATA_BACKEND", default_backend),
         IMAGE_BACKEND=("blob" if os.environ.get("BLOB_READ_WRITE_TOKEN") else "local"),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=bool(os.environ.get("VERCEL")),
+        FIREBASE_WEB_CONFIG={
+            "apiKey": os.environ.get("FIREBASE_WEB_API_KEY", ""),
+            "authDomain": os.environ.get("FIREBASE_AUTH_DOMAIN", ""),
+            "projectId": os.environ.get("FIREBASE_PROJECT_ID", ""),
+            "appId": os.environ.get("FIREBASE_APP_ID", ""),
+        },
     )
 
     if test_config:
@@ -28,6 +38,7 @@ def create_app(test_config=None):
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     db.init_app(app)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(bp)
 
     with app.app_context():
