@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesajlaşma ve Pazarlık Prototipi · CampusShare</title>
+  <style>
+    :root {
+      --ink: #17201d;
+      --muted: #65716c;
+      --paper: #f5f7f4;
+      --surface: #ffffff;
+      --green: #176b4d;
+      --green-dark: #0f4935;
+      --mint: #dff3e8;
+      --line: #dfe5e1;
+      --orange: #f2a65a;
+      --amber-bg: #fff5df;
+      --amber-ink: #875517;
+      --amber-line: #ead4aa;
+      --red-bg: #fbe9e8;
+      --red-ink: #b42318;
+      --shadow: 0 20px 60px rgba(27, 61, 46, .10);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #fbfcfa 0, var(--paper) 340px);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+
+    .topbar {
+      min-height: 70px;
+      padding: 10px 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: rgba(250, 252, 249, .92);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.08rem; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      color: #fff; background: var(--green); border-radius: 11px 11px 11px 3px;
+    }
+    .proto-pill {
+      padding: 4px 10px; border-radius: 999px; background: var(--amber-bg);
+      color: var(--amber-ink); border: 1px solid var(--amber-line);
+      font-size: .74rem; font-weight: 750;
+    }
+
+    .role-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .role-switch span { padding: 0 8px; font-size: .76rem; color: var(--muted); font-weight: 650; }
+    .role-switch button {
+      border: 0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .role-switch button.is-active {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .page-wrap { max-width: 1180px; margin: 24px auto 40px; padding: 0 20px; }
+    .hint-bar {
+      margin-bottom: 16px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: var(--mint);
+      color: var(--green-dark);
+      font-size: .85rem;
+    }
+
+    .chat-shell {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      height: min(690px, calc(100vh - 180px));
+      min-height: 520px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .conv-sidebar {
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      background: #fbfcfa;
+      min-height: 0;
+    }
+    .sidebar-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sidebar-head h1 { margin: 0; font-size: 1.1rem; }
+    .sidebar-head p { margin: 2px 0 0; font-size: .78rem; color: var(--muted); }
+
+    .conv-list { overflow-y: auto; flex: 1; }
+    .conv-item {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid #edf0ee;
+      background: transparent;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background .14s;
+    }
+    .conv-item:hover { background: var(--paper); }
+    .conv-item.is-active { background: var(--mint); }
+
+    .conv-avatar {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      background: #e5eceb; color: var(--green-dark); font-weight: 800; font-size: 1.05rem;
+    }
+    .conv-meta { min-width: 0; display: grid; gap: 2px; }
+    .conv-meta-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .conv-meta-top strong {
+      font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .conv-meta-top time { font-size: .72rem; color: var(--muted); flex: 0 0 auto; }
+    .conv-product { font-size: .78rem; color: var(--green); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conv-preview { font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .chat-main { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+    .chat-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .chat-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .back-btn {
+      display: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chat-title { min-width: 0; display: grid; gap: 2px; }
+    .chat-title strong { font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-title span { font-size: .76rem; color: var(--muted); }
+
+    .price-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      text-align: right;
+      flex: 0 0 auto;
+    }
+    .price-pill small { display: block; font-size: .68rem; color: var(--muted); }
+    .price-pill strong { font-size: .94rem; color: var(--green-dark); }
+
+    .agreed-banner {
+      padding: 9px 18px;
+      background: var(--mint);
+      border-bottom: 1px solid #b9dfc9;
+      color: var(--green-dark);
+      font-size: .84rem;
+      font-weight: 700;
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(180deg, #fafbf9 0%, #f4f7f5 100%);
+    }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 78%; gap: 3px; }
+    .msg-row.is-me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.is-other { align-self: flex-start; align-items: flex-start; }
+    .msg-row.is-system { align-self: center; max-width: 90%; }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: .9rem;
+      line-height: 1.45;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .msg-row.is-me .msg-bubble {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.is-other .msg-bubble {
+      border-bottom-left-radius: 4px;
+    }
+    .msg-system {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #e9efeb;
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 650;
+      text-align: center;
+    }
+    .msg-time { font-size: .69rem; color: var(--muted); padding: 0 4px; }
+
+    /* Dolap tarzı teklif kartı */
+    .offer-card {
+      width: min(310px, 78vw);
+      background: var(--surface);
+      border: 1px solid var(--amber-line);
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: 0 8px 24px rgba(23, 32, 29, .06);
+      display: grid;
+      gap: 8px;
+    }
+    .offer-card.is-accepted { border-color: #9ad1b4; background: #f2fbf6; }
+    .offer-card.is-rejected { border-color: #f1c4c1; background: #fff7f6; }
+    .offer-card.is-countered { border-color: var(--line); background: #f6f8f7; opacity: .82; }
+
+    .offer-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .offer-label { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .offer-status {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 800;
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+    }
+    .offer-card.is-accepted .offer-status { background: var(--mint); color: var(--green-dark); }
+    .offer-card.is-rejected .offer-status { background: var(--red-bg); color: var(--red-ink); }
+    .offer-card.is-countered .offer-status { background: #e9edea; color: var(--muted); }
+
+    .offer-amount { font-size: 1.45rem; font-weight: 850; letter-spacing: -.03em; color: var(--ink); line-height: 1.1; }
+    .offer-note { margin: 0; font-size: .8rem; color: var(--muted); }
+    .offer-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+    .offer-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: .78rem;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .offer-btn.accept { background: var(--green); border-color: var(--green); color: #fff; }
+    .offer-btn.reject { color: var(--red-ink); border-color: #f1c4c1; background: #fff; }
+    .offer-btn.counter { color: var(--amber-ink); border-color: var(--amber-line); background: var(--amber-bg); }
+    .offer-wait { font-size: .76rem; color: var(--muted); }
+
+    .counter-form { display: flex; gap: 6px; padding-top: 4px; }
+    .counter-form input {
+      min-width: 0; flex: 1; padding: 7px 10px; border-radius: 9px;
+      border: 1px solid #cbd5cf; font-size: .84rem;
+    }
+    .counter-form button {
+      border: 0; border-radius: 9px; padding: 7px 11px; font-size: .78rem; font-weight: 750; cursor: pointer;
+    }
+    .counter-submit { background: var(--green); color: #fff; }
+    .counter-cancel { background: #edf0ee; color: var(--muted); }
+
+    .offer-panel {
+      padding: 12px 18px;
+      background: #fffaf0;
+      border-top: 1px solid var(--amber-line);
+      display: grid;
+      gap: 9px;
+    }
+    .offer-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .offer-panel-top strong { font-size: .86rem; color: var(--amber-ink); }
+    .quick-pcts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick-pcts button {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--amber-line);
+      background: #fff; color: var(--amber-ink); font-size: .76rem; font-weight: 700; cursor: pointer;
+    }
+    .quick-pcts button:hover { background: var(--amber-bg); }
+    .offer-panel-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .offer-panel-form input[type="number"] {
+      width: 120px; padding: 9px 11px; border: 1px solid #cbd5cf; border-radius: 10px; background: #fff;
+    }
+    .offer-panel-form input[type="text"] {
+      flex: 1; min-width: 160px; padding: 9px 11px; border: 1px solid #cbd5cf; border-radius: 10px; background: #fff;
+    }
+    .offer-send-btn {
+      padding: 9px 16px; border: 0; border-radius: 10px; background: var(--green);
+      color: #fff; font-weight: 750; cursor: pointer;
+    }
+    .offer-warn { margin: 0; font-size: .76rem; color: var(--amber-ink); }
+
+    .composer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .composer-offer-toggle {
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--amber-line);
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      font-size: .82rem;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .composer-no-offer {
+      font-size: .74rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .composer input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 13px;
+      border: 1px solid #cbd5cf;
+      border-radius: 11px;
+      outline: none;
+    }
+    .composer input:focus { border-color: var(--green); }
+    .composer-send {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    @media (max-width: 820px) {
+      .chat-shell { grid-template-columns: 1fr; height: calc(100vh - 200px); }
+      .chat-shell:not(.is-chat-open) .chat-main { display: none; }
+      .chat-shell.is-chat-open .conv-sidebar { display: none; }
+      .back-btn { display: inline-flex; }
+      .composer { flex-wrap: wrap; }
+      .composer-no-offer { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">C</span>
+      <span>CampusShare</span>
+      <span class="proto-pill">Prototip · Mesaj &amp; Pazarlık</span>
+    </div>
+
+    <div class="role-switch" role="group" aria-label="Görünüm rolü">
+      <span>Görünüm:</span>
+      <button type="button" class="is-active" data-role="buyer">Alıcı</button>
+      <button type="button" data-role="seller">Satıcı</button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <div class="hint-bar">
+      Sağ üstten <strong>Alıcı / Satıcı</strong> rolünü değiştirerek iki tarafın ekranını da test edebilirsin.
+      Fiyat teklifi kartı yalnızca <strong>Satış</strong> modundaki ilanlarda açılır.
+    </div>
+
+    <section class="chat-shell" id="chat-shell">
+      <aside class="conv-sidebar">
+        <div class="sidebar-head">
+          <h1>Mesajlarım</h1>
+          <p>AGÜ kampüs içi görüşmeler (örnek veri)</p>
+        </div>
+        <div class="conv-list" id="conv-list"></div>
+      </aside>
+
+      <div class="chat-main">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <button type="button" class="back-btn" id="back-btn">← Liste</button>
+            <div class="chat-title">
+              <strong id="chat-listing-title">-</strong>
+              <span id="chat-subtitle">-</span>
+            </div>
+          </div>
+          <div class="price-pill">
+            <small id="chat-modes">-</small>
+            <strong id="chat-price">-</strong>
+          </div>
+        </div>
+
+        <div class="agreed-banner" id="agreed-banner" hidden></div>
+        <div class="messages-area" id="messages-area"></div>
+
+        <div class="offer-panel" id="offer-panel" hidden>
+          <div class="offer-panel-top">
+            <strong id="offer-panel-title">Fiyat teklifi ver</strong>
+            <div class="quick-pcts" id="quick-pcts"></div>
+          </div>
+          <form class="offer-panel-form" id="offer-form">
+            <input type="number" id="offer-amount" min="1" step="1" required placeholder="TL tutar">
+            <input type="text" id="offer-note" maxlength="120" placeholder="Kısa not (ör. bugün kampüsten alabilirim)">
+            <button type="submit" class="offer-send-btn">Teklif gönder</button>
+          </form>
+          <p class="offer-warn" id="offer-warn" hidden></p>
+        </div>
+
+        <form class="composer" id="msg-form">
+          <button type="button" class="composer-offer-toggle" id="offer-toggle">Teklif Ver</button>
+          <span class="composer-no-offer" id="no-offer-note" hidden>Ödünç / ücretsiz ilanda fiyat pazarlığı kapalı</span>
+          <input type="text" id="msg-input" placeholder="Mesajını yaz..." autocomplete="off">
+          <button type="submit" class="composer-send">Gönder</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const conversations = [
+        {
+          id: "c1",
+          listingTitle: "Casio fx-991EX Bilimsel Hesap Makinesi",
+          modes: "Satış · Takas",
+          price: 650,
+          negotiable: true,
+          buyerName: "Sen (Alıcı)",
+          sellerName: "Ece Yılmaz",
+          agreedPrice: null,
+          messages: [
+            { id: "m1", type: "text", sender: "buyer", text: "Selam, ürün hâlâ müsait mi? Final öncesi almak istiyorum.", time: "14:02" },
+            { id: "m2", type: "text", sender: "seller", text: "Selam, evet müsait. Pili yeni, Sümer kampüste teslim edebilirim.", time: "14:05" },
+            { id: "m3", type: "offer", sender: "buyer", amount: 520, note: "Bugün kütüphane önünde nakit alabilirim.", status: "pending", time: "14:08" }
+          ]
+        },
+        {
+          id: "c2",
+          listingTitle: "Yurt Masa Lambası (Beyaz)",
+          modes: "Satış",
+          price: 280,
+          negotiable: true,
+          buyerName: "Sen (Alıcı)",
+          sellerName: "Mert Kaya",
+          agreedPrice: 250,
+          messages: [
+            { id: "m4", type: "offer", sender: "buyer", amount: 220, note: "Yurt girişinde elden teslim olur mu?", status: "countered", time: "11:20" },
+            { id: "m5", type: "offer", sender: "seller", amount: 250, note: "250 TL olursa bugün verebilirim.", status: "accepted", time: "11:26" },
+            { id: "m6", type: "system", text: "Teklif kabul edildi: 250 TL. Kampüs içi teslim detayını mesajla netleştirebilirsiniz.", time: "11:27" }
+          ]
+        },
+        {
+          id: "c3",
+          listingTitle: "Lineer Cebir Ders Kitabı",
+          modes: "Ödünç · Ücretsiz",
+          price: null,
+          negotiable: false,
+          buyerName: "Sen (Alıcı)",
+          sellerName: "Zeynep Demir",
+          agreedPrice: null,
+          messages: [
+            { id: "m7", type: "text", sender: "buyer", text: "Merhaba, bu dönem sınav için ödünç alabilir miyim?", time: "09:40" },
+            { id: "m8", type: "text", sender: "seller", text: "Tabii, yarın öğleden sonra yemekhane tarafında verebilirim.", time: "09:45" }
+          ]
+        }
+      ];
+
+      let activeConvId = "c1";
+      let activeRole = "buyer";
+      let openCounterMsgId = null;
+
+      const shell = document.getElementById("chat-shell");
+      const convListEl = document.getElementById("conv-list");
+      const listingTitleEl = document.getElementById("chat-listing-title");
+      const subtitleEl = document.getElementById("chat-subtitle");
+      const modesEl = document.getElementById("chat-modes");
+      const priceEl = document.getElementById("chat-price");
+      const agreedBannerEl = document.getElementById("agreed-banner");
+      const messagesEl = document.getElementById("messages-area");
+      const offerPanel = document.getElementById("offer-panel");
+      const offerPanelTitle = document.getElementById("offer-panel-title");
+      const quickPctsEl = document.getElementById("quick-pcts");
+      const offerForm = document.getElementById("offer-form");
+      const offerAmountInput = document.getElementById("offer-amount");
+      const offerNoteInput = document.getElementById("offer-note");
+      const offerWarn = document.getElementById("offer-warn");
+      const offerToggle = document.getElementById("offer-toggle");
+      const noOfferNote = document.getElementById("no-offer-note");
+      const msgForm = document.getElementById("msg-form");
+      const msgInput = document.getElementById("msg-input");
+      const backBtn = document.getElementById("back-btn");
+
+      const statusLabels = {
+        pending: "Bekliyor",
+        accepted: "Kabul edildi",
+        rejected: "Reddedildi",
+        countered: "Karşı teklif verildi"
+      };
+
+      function nowTime() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function getActiveConv() {
+        return conversations.find((c) => c.id === activeConvId) || conversations[0];
+      }
+
+      function lastPreview(conv) {
+        const last = conv.messages[conv.messages.length - 1];
+        if (!last) return "Henüz mesaj yok";
+        if (last.type === "offer") return `Teklif: ${last.amount} TL (${statusLabels[last.status]})`;
+        return last.text;
+      }
+
+      function renderSidebar() {
+        convListEl.textContent = "";
+        conversations.forEach((conv) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "conv-item" + (conv.id === activeConvId ? " is-active" : "");
+
+          const avatar = document.createElement("div");
+          avatar.className = "conv-avatar";
+          avatar.textContent = (activeRole === "buyer" ? conv.sellerName : "A").charAt(0);
+
+          const meta = document.createElement("div");
+          meta.className = "conv-meta";
+          const top = document.createElement("div");
+          top.className = "conv-meta-top";
+          const name = document.createElement("strong");
+          name.textContent = activeRole === "buyer" ? conv.sellerName : conv.buyerName;
+          const time = document.createElement("time");
+          time.textContent = conv.messages[conv.messages.length - 1]?.time || "";
+          top.append(name, time);
+
+          const prod = document.createElement("div");
+          prod.className = "conv-product";
+          prod.textContent = conv.listingTitle;
+
+          const prev = document.createElement("div");
+          prev.className = "conv-preview";
+          prev.textContent = lastPreview(conv);
+
+          meta.append(top, prod, prev);
+          btn.append(avatar, meta);
+          btn.addEventListener("click", () => {
+            activeConvId = conv.id;
+            openCounterMsgId = null;
+            offerPanel.hidden = true;
+            shell.classList.add("is-chat-open");
+            renderAll();
+          });
+          convListEl.appendChild(btn);
+        });
+      }
+
+      function renderHeaderAndComposer(conv) {
+        listingTitleEl.textContent = conv.listingTitle;
+        subtitleEl.textContent =
+          activeRole === "buyer"
+            ? `Satıcı: ${conv.sellerName}`
+            : `Alıcı: ${conv.buyerName}`;
+        modesEl.textContent = conv.modes;
+        priceEl.textContent = conv.price ? `${conv.price} TL` : "Fiyat yok";
+
+        if (conv.agreedPrice !== null) {
+          agreedBannerEl.hidden = false;
+          agreedBannerEl.textContent = `Anlaşılan fiyat: ${conv.agreedPrice} TL · Pazarlık tamamlandı.`;
+        } else {
+          agreedBannerEl.hidden = true;
+        }
+
+        const canOffer = conv.negotiable && conv.price && conv.agreedPrice === null && activeRole === "buyer";
+        offerToggle.hidden = !canOffer;
+        if (!canOffer) offerPanel.hidden = true;
+
+        noOfferNote.hidden = conv.negotiable;
+        offerPanelTitle.textContent = `Fiyat teklifi ver (liste: ${conv.price || 0} TL)`;
+
+        quickPctsEl.textContent = "";
+        if (conv.price) {
+          [0.9, 0.85, 0.8].forEach((factor) => {
+            const suggested = Math.max(5, Math.round((conv.price * factor) / 5) * 5);
+            const pct = Math.round((1 - factor) * 100);
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = `-%${pct} (${suggested} TL)`;
+            b.addEventListener("click", () => {
+              offerAmountInput.value = String(suggested);
+              offerWarn.hidden = true;
+            });
+            quickPctsEl.appendChild(b);
+          });
+        }
+      }
+
+      function createOfferCard(conv, msg) {
+        const card = document.createElement("div");
+        card.className = `offer-card is-${msg.status}`;
+
+        const top = document.createElement("div");
+        top.className = "offer-top";
+        const lbl = document.createElement("span");
+        lbl.className = "offer-label";
+        lbl.textContent = msg.sender === "buyer" ? "Alıcı teklifi" : "Satıcı karşı teklifi";
+        const badge = document.createElement("span");
+        badge.className = "offer-status";
+        badge.textContent = statusLabels[msg.status] || msg.status;
+        top.append(lbl, badge);
+
+        const amt = document.createElement("div");
+        amt.className = "offer-amount";
+        amt.textContent = `${msg.amount} TL`;
+        card.append(top, amt);
+
+        if (msg.note) {
+          const note = document.createElement("p");
+          note.className = "offer-note";
+          note.textContent = msg.note;
+          card.appendChild(note);
+        }
+
+        if (msg.status === "pending" && conv.agreedPrice === null) {
+          if (msg.sender !== activeRole) {
+            const actions = document.createElement("div");
+            actions.className = "offer-actions";
+
+            const acceptBtn = document.createElement("button");
+            acceptBtn.type = "button";
+            acceptBtn.className = "offer-btn accept";
+            acceptBtn.textContent = "Kabul Et";
+            acceptBtn.addEventListener("click", () => {
+              conv.messages.forEach((m) => {
+                if (m.type === "offer" && m.status === "pending") m.status = "rejected";
+              });
+              msg.status = "accepted";
+              conv.agreedPrice = msg.amount;
+              conv.messages.push({
+                id: "sys-" + Date.now(),
+                type: "system",
+                text: `Teklif kabul edildi: ${msg.amount} TL. Kampüs içi teslim detayını mesajla netleştirebilirsiniz.`,
+                time: nowTime()
+              });
+              openCounterMsgId = null;
+              renderAll();
+            });
+
+            const rejectBtn = document.createElement("button");
+            rejectBtn.type = "button";
+            rejectBtn.className = "offer-btn reject";
+            rejectBtn.textContent = "Reddet";
+            rejectBtn.addEventListener("click", () => {
+              msg.status = "rejected";
+              conv.messages.push({
+                id: "sys-" + Date.now(),
+                type: "system",
+                text: `${msg.amount} TL tutarındaki teklif reddedildi.`,
+                time: nowTime()
+              });
+              openCounterMsgId = null;
+              renderAll();
+            });
+
+            const counterBtn = document.createElement("button");
+            counterBtn.type = "button";
+            counterBtn.className = "offer-btn counter";
+            counterBtn.textContent = "Karşı Teklif";
+            counterBtn.addEventListener("click", () => {
+              openCounterMsgId = msg.id;
+              renderMessages(conv);
+            });
+
+            actions.append(acceptBtn, rejectBtn, counterBtn);
+            card.appendChild(actions);
+
+            if (openCounterMsgId === msg.id) {
+              const form = document.createElement("form");
+              form.className = "counter-form";
+              const input = document.createElement("input");
+              input.type = "number";
+              input.min = "1";
+              input.step = "1";
+              input.required = true;
+              input.value = String(Math.round((msg.amount + (conv.price || msg.amount)) / 2));
+              input.placeholder = "Yeni TL";
+
+              const submit = document.createElement("button");
+              submit.type = "submit";
+              submit.className = "counter-submit";
+              submit.textContent = "Gönder";
+
+              const cancel = document.createElement("button");
+              cancel.type = "button";
+              cancel.className = "counter-cancel";
+              cancel.textContent = "İptal";
+              cancel.addEventListener("click", () => {
+                openCounterMsgId = null;
+                renderMessages(conv);
+              });
+
+              form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const val = Number(input.value);
+                if (!Number.isFinite(val) || val <= 0) return;
+                msg.status = "countered";
+                conv.messages.push({
+                  id: "m-" + Date.now(),
+                  type: "offer",
+                  sender: activeRole,
+                  amount: Math.round(val),
+                  note: `${msg.amount} TL yerine karşı teklif`,
+                  status: "pending",
+                  time: nowTime()
+                });
+                openCounterMsgId = null;
+                renderAll();
+              });
+
+              form.append(input, submit, cancel);
+              card.appendChild(form);
+            }
+          } else {
+            const wait = document.createElement("span");
+            wait.className = "offer-wait";
+            wait.textContent = "Karşı tarafın yanıtı bekleniyor…";
+            card.appendChild(wait);
+          }
+        }
+
+        return card;
+      }
+
+      function renderMessages(conv) {
+        messagesEl.textContent = "";
+        conv.messages.forEach((msg) => {
+          const row = document.createElement("div");
+          if (msg.type === "system") {
+            row.className = "msg-row is-system";
+            const sys = document.createElement("div");
+            sys.className = "msg-system";
+            sys.textContent = msg.text;
+            row.appendChild(sys);
+          } else {
+            const isMe = msg.sender === activeRole;
+            row.className = "msg-row " + (isMe ? "is-me" : "is-other");
+            if (msg.type === "offer") {
+              row.appendChild(createOfferCard(conv, msg));
+            } else {
+              const bubble = document.createElement("div");
+              bubble.className = "msg-bubble";
+              bubble.textContent = msg.text;
+              row.appendChild(bubble);
+            }
+            const t = document.createElement("span");
+            t.className = "msg-time";
+            t.textContent = msg.time;
+            row.appendChild(t);
+          }
+          messagesEl.appendChild(row);
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function renderAll() {
+        const conv = getActiveConv();
+        renderSidebar();
+        renderHeaderAndComposer(conv);
+        renderMessages(conv);
+      }
+
+      document.querySelectorAll("[data-role]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeRole = btn.dataset.role;
+          openCounterMsgId = null;
+          document.querySelectorAll("[data-role]").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.role === activeRole);
+          });
+          renderAll();
+        });
+      });
+
+      offerToggle.addEventListener("click", () => {
+        offerPanel.hidden = !offerPanel.hidden;
+        if (!offerPanel.hidden) offerAmountInput.focus();
+      });
+
+      offerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (activeRole !== "buyer") return;
+        const conv = getActiveConv();
+        if (!conv.negotiable || !conv.price || conv.agreedPrice !== null) return;
+        const amount = Number(offerAmountInput.value);
+        if (!Number.isFinite(amount) || amount <= 0) return;
+
+        if (amount >= conv.price) {
+          offerWarn.hidden = false;
+          offerWarn.textContent = "Liste fiyatından düşük bir tutar girersen pazarlık daha anlamlı olur.";
+          return;
+        }
+        offerWarn.hidden = true;
+
+        conv.messages.forEach((m) => {
+          if (m.type === "offer" && m.status === "pending") m.status = "countered";
+        });
+
+        conv.messages.push({
+          id: "m-" + Date.now(),
+          type: "offer",
+          sender: "buyer",
+          amount: Math.round(amount),
+          note: offerNoteInput.value.trim(),
+          status: "pending",
+          time: nowTime()
+        });
+
+        offerAmountInput.value = "";
+        offerNoteInput.value = "";
+        offerPanel.hidden = true;
+        renderAll();
+      });
+
+      msgForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = msgInput.value.trim();
+        if (!text) return;
+        const conv = getActiveConv();
+        conv.messages.push({
+          id: "m-" + Date.now(),
+          type: "text",
+          sender: activeRole,
+          text,
+          time: nowTime()
+        });
+        msgInput.value = "";
+        renderAll();
+      });
+
+      backBtn.addEventListener("click", () => shell.classList.remove("is-chat-open"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") offerPanel.hidden = true;
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
