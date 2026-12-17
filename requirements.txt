@@ -1,3 +1,4 @@
 Flask>=3.0,<4.0
 firebase-admin>=7.8,<8.0
 vercel
+Pillow>=10.0
