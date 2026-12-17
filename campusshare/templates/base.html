@@ -33,6 +33,14 @@
 
   <main>{% block content %}{% endblock %}</main>
 
+  <dialog class="image-lightbox" data-image-lightbox aria-label="Ürün fotoğrafı">
+    <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="Fotoğrafı kapat">×</button>
+    <figure>
+      <img data-lightbox-preview alt="">
+      <figcaption data-lightbox-caption></figcaption>
+    </figure>
+  </dialog>
+
   <footer>
     <p>CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için</p>
   </footer>

@@ -235,11 +235,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--green); box-shad
 .market-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding-top: 22px; }
 .product-card { min-width: 0; display: block; border: 1px solid #dce2de; border-radius: 10px; background: white; overflow: hidden; transition: border-color .16s, transform .16s; }
 .product-card:hover { border-color: #98aa9f; transform: translateY(-2px); }
-.product-media { height: 170px; position: relative; display: grid; place-items: center; background: #e9edea; overflow: hidden; }
+.product-media { aspect-ratio: 4 / 3; position: relative; display: grid; place-items: center; background: #e9edea; overflow: hidden; }
 .product-media::after { content: ""; width: 110px; height: 110px; position: absolute; right: -26px; bottom: -34px; border: 1px solid rgba(23,32,29,.09); border-radius: 50%; }
 .product-media > span { position: absolute; top: 13px; left: 14px; color: rgba(23,32,29,.65); font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .product-media > strong { color: rgba(23,32,29,.72); font-size: 3rem; font-weight: 650; }
-.product-media img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.product-media img { width: 100%; height: 100%; display: block; padding: 5px; object-fit: contain; object-position: center; background: #eef2ef; cursor: zoom-in; transition: transform .2s ease; }
+.product-media:hover img { transform: scale(1.025); }
+.product-media img:focus-visible, .detail-media img:focus-visible { outline: 3px solid #7ed9b4; outline-offset: -3px; }
 .category-elektronik { background: #e5eceb; }
 .category-kitap { background: #eee9df; }
 .category-mutfak { background: #ece6e2; }
@@ -280,7 +282,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green); box-shad
 .photo-upload-placeholder { display: grid; gap: 3px; text-align: center; }
 .photo-upload-placeholder strong { color: var(--green); }
 .photo-upload-placeholder small { color: var(--muted); font-weight: 500; }
-.photo-upload img { width: 100%; height: 260px; display: block; object-fit: cover; }
+.photo-upload img { width: 100%; height: 300px; display: block; padding: 10px; object-fit: contain; background: #eef2ef; }
 
 .create-header { max-width: 1280px; margin: 0 auto; padding: 52px 40px 16px; }
 .create-header h1 { max-width: 760px; font-size: clamp(2.4rem, 4vw, 3.8rem); }
@@ -297,10 +299,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--green); box-shad
 .detail-card, .request-card { border-radius: 10px; box-shadow: none; }
 .detail-card { border-color: #dce2de; }
 .request-card { border-color: #dce2de; }
-.detail-media { height: 390px; position: relative; display: grid; place-items: center; margin-bottom: 24px; overflow: hidden; border-radius: 7px; background: #e9edea; }
-.detail-media img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.detail-media { height: min(560px, 62vw); min-height: 390px; position: relative; display: grid; place-items: center; margin-bottom: 24px; overflow: hidden; border-radius: 7px; background: #eef2ef; }
+.detail-media img { width: 100%; height: 100%; display: block; padding: 12px; object-fit: contain; cursor: zoom-in; }
 .detail-media span { align-self: start; justify-self: start; margin: 18px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .detail-media strong { position: absolute; color: #53615a; font-size: 5rem; }
+
+.image-lightbox { width: min(1100px, calc(100vw - 32px)); max-width: none; height: min(820px, calc(100vh - 32px)); max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: #111714; color: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.38); }
+.image-lightbox::backdrop { background: rgba(9,14,12,.82); backdrop-filter: blur(4px); }
+.image-lightbox figure { width: 100%; height: 100%; margin: 0; padding: 46px 20px 18px; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; }
+.image-lightbox img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.image-lightbox figcaption { min-height: 24px; color: #dbe5df; text-align: center; font-size: .92rem; }
+.image-lightbox-close { position: absolute; z-index: 2; top: 10px; right: 12px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; font-size: 1.5rem; cursor: pointer; }
+.image-lightbox-close:hover { background: rgba(255,255,255,.18); }
 .price-governance-card, .passport { border-radius: 7px; }
 .request-card .button.primary { border-radius: 7px; box-shadow: none; }
 
@@ -402,6 +412,7 @@ footer { padding: 28px 6vw; color: var(--muted); border-top: 1px solid var(--lin
   .profile-product-grid { grid-template-columns: 1fr; }
   .account-stats { width: 100%; justify-content: space-between; gap: 12px; }
   .account-person { align-items: flex-start; }
-  .detail-media { height: 260px; }
+  .detail-media { height: 300px; min-height: 0; }
+  .photo-upload img { height: 240px; }
   .roadmap-list li { grid-template-columns: 44px 1fr; gap: 14px; }
 }

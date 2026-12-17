@@ -6,7 +6,7 @@
   <article class="detail-card">
     <a class="back-link" href="{{ url_for('main.listings') }}">← İlanlara dön</a>
     <div class="detail-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-      {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+      {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" data-lightbox-image tabindex="0">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" data-lightbox-image tabindex="0">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
     </div>
     <div class="chips">{% for mode in modes %}<span>{{ mode }}</span>{% endfor %}<span>{{ listing.condition_grade }}</span><span>{{ listing.category }}</span></div>
     <h1>{{ listing.title }}</h1>

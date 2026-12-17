@@ -55,6 +55,7 @@ if (listingForm) {
   const imageInput = listingForm.querySelector("[data-image-input]");
   const imagePreview = listingForm.querySelector("[data-image-preview]");
   const imagePlaceholder = listingForm.querySelector("[data-image-placeholder]");
+  let previewObjectUrl;
 
   function updatePricePanel() {
     const saleSelected = saleInput.checked;
@@ -78,6 +79,10 @@ if (listingForm) {
   saleInput.addEventListener("change", updatePricePanel);
   imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = undefined;
+    }
     if (!file) {
       imagePreview.hidden = true;
       imagePlaceholder.hidden = false;
@@ -90,7 +95,8 @@ if (listingForm) {
       imagePlaceholder.hidden = false;
       return;
     }
-    imagePreview.src = URL.createObjectURL(file);
+    previewObjectUrl = URL.createObjectURL(file);
+    imagePreview.src = previewObjectUrl;
     imagePreview.hidden = false;
     imagePlaceholder.hidden = true;
   });
@@ -104,4 +110,49 @@ if (listingForm) {
 
   updateSelectAllState();
   updatePricePanel();
+}
+
+const imageLightbox = document.querySelector("[data-image-lightbox]");
+
+if (imageLightbox) {
+  const lightboxPreview = imageLightbox.querySelector("[data-lightbox-preview]");
+  const lightboxCaption = imageLightbox.querySelector("[data-lightbox-caption]");
+  const closeButton = imageLightbox.querySelector("[data-lightbox-close]");
+  let sourceImage;
+
+  function openImageLightbox(image) {
+    sourceImage = image;
+    lightboxPreview.src = image.currentSrc || image.src;
+    lightboxPreview.alt = image.alt;
+    lightboxCaption.textContent = image.alt;
+    imageLightbox.showModal();
+    closeButton.focus();
+  }
+
+  function closeImageLightbox() {
+    imageLightbox.close();
+    sourceImage?.focus();
+  }
+
+  document.querySelectorAll("[data-lightbox-image]").forEach((image) => {
+    image.setAttribute("role", "button");
+    image.setAttribute("aria-label", `${image.alt} fotoğrafını büyüt`);
+    image.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openImageLightbox(image);
+    });
+    image.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        openImageLightbox(image);
+      }
+    });
+  });
+
+  closeButton.addEventListener("click", closeImageLightbox);
+  imageLightbox.addEventListener("click", (event) => {
+    if (event.target === imageLightbox) closeImageLightbox();
+  });
 }
