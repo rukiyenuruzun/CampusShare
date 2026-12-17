@@ -7,6 +7,8 @@
   <title>{% block title %}CampusShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
+  <script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -19,6 +21,7 @@
       <a href="{{ url_for('main.new_listing') }}">İlan ver</a>
       <a href="{{ url_for('main.roadmap') }}">Yol haritası</a>
     </nav>
+    {% include "_favorites.html" %}
   </header>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
