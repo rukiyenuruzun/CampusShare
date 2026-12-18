@@ -153,7 +153,7 @@ function initNewListingSurvey() {
       title: titleInput ? titleInput.value.trim() : "",
       brand: brandInput ? brandInput.value.trim() : "",
       category: categoryKey,
-      photos: hasPhoto ? [imageInput.files[0].name] : [],
+      photos: hasPhoto ? Array.from(imageInput.files).map((file) => file.name) : [],
       sharing_mode: selectedModes.join(", ") || "Ücretsiz",
       condition_answers: collectAnswers(),
       defect_notes: defectNotesInput ? defectNotesInput.value.trim() : "",

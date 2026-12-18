@@ -156,6 +156,58 @@ def ensure_database():
         """
     )
 
+    database.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS listing_images (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            listing_id INTEGER NOT NULL,
+            image_filename TEXT,
+            image_url TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS conversations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            listing_id INTEGER NOT NULL,
+            buyer_id INTEGER NOT NULL,
+            seller_id INTEGER NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (listing_id, buyer_id, seller_id),
+            FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE,
+            FOREIGN KEY (buyer_id) REFERENCES users (id),
+            FOREIGN KEY (seller_id) REFERENCES users (id)
+        );
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            conversation_id INTEGER NOT NULL,
+            sender_id INTEGER NOT NULL,
+            message_type TEXT NOT NULL DEFAULT 'text',
+            body TEXT NOT NULL,
+            offer_amount REAL,
+            offer_status TEXT,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+            FOREIGN KEY (sender_id) REFERENCES users (id)
+        );
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            notification_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            target_url TEXT NOT NULL,
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS notifications_user_idx
+            ON notifications (user_id, is_read, created_at);
+        CREATE INDEX IF NOT EXISTS messages_conversation_idx
+            ON messages (conversation_id, created_at);
+        """
+    )
+
     review_count = database.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
     if review_count == 0:
         database.executemany(

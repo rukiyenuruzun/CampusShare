@@ -1,3 +1,7 @@
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS conversations;
+DROP TABLE IF EXISTS listing_images;
 DROP TABLE IF EXISTS exchange_requests;
 DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS listing_questions;
@@ -57,6 +61,15 @@ CREATE TABLE listing_modes (
     FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE
 );
 
+CREATE TABLE listing_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id INTEGER NOT NULL,
+    image_filename TEXT,
+    image_url TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE
+);
+
 CREATE TABLE exchange_requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     listing_id INTEGER NOT NULL,
@@ -98,6 +111,44 @@ CREATE TABLE listing_questions (
     answered_at TIMESTAMP,
     FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE,
     FOREIGN KEY (asker_id) REFERENCES users (id)
+);
+
+CREATE TABLE conversations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id INTEGER NOT NULL,
+    buyer_id INTEGER NOT NULL,
+    seller_id INTEGER NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (listing_id, buyer_id, seller_id),
+    FOREIGN KEY (listing_id) REFERENCES listings (id) ON DELETE CASCADE,
+    FOREIGN KEY (buyer_id) REFERENCES users (id),
+    FOREIGN KEY (seller_id) REFERENCES users (id)
+);
+
+CREATE TABLE messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    message_type TEXT NOT NULL DEFAULT 'text',
+    body TEXT NOT NULL,
+    offer_amount REAL,
+    offer_status TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES users (id)
+);
+
+CREATE TABLE notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    notification_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    target_url TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 INSERT INTO users (display_name, email, is_verified) VALUES

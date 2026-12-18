@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Mesajlar · CampusShare{% endblock %}
+{% block content %}
+<section class="messages-shell section-shell">
+  <aside class="conversation-list">
+    <div class="conversation-list-head"><p class="eyebrow">Görüşmeler</p><h1>Mesajlar</h1></div>
+    {% for item in conversations %}
+    <a href="{{ url_for('main.messages', conversation_id=item.id) }}" class="conversation-link{% if active_conversation and item.id|string == active_conversation.id|string %} active{% endif %}">
+      <strong>{{ item.listing_title }}</strong>
+      <span>{% if current_user.id|string == item.seller_id|string %}{{ item.buyer_name }}{% else %}{{ item.seller_name }}{% endif %}</span>
+      <small>{{ item.last_message|truncate(70) }}</small>
+    </a>
+    {% else %}
+    <div class="conversation-empty"><strong>Henüz görüşmen yok.</strong><p>Bir ilandan satıcıya mesaj göndererek başlayabilirsin.</p></div>
+    {% endfor %}
+  </aside>
+
+  <section class="message-room">
+    {% if active_conversation %}
+    <header class="message-room-head">
+      <div><p class="eyebrow">{{ active_conversation.listing_title }}</p><h2>{% if current_user.id|string == active_conversation.seller_id|string %}{{ active_conversation.buyer_name }}{% else %}{{ active_conversation.seller_name }}{% endif %}</h2></div>
+      <a class="button secondary" href="{{ url_for('main.listing_detail', listing_id=active_conversation.listing_id) }}">İlana git</a>
+    </header>
+    <div class="message-stream">
+      {% for item in conversation_messages %}
+      <article class="message-bubble{% if item.sender_id|string == current_user.id|string %} own{% endif %}{% if item.message_type == 'offer' %} offer-message{% endif %}">
+        <span>{{ item.sender_name }}</span>
+        {% if item.message_type == 'offer' %}
+        <strong class="offer-amount">{{ "%.2f"|format(item.offer_amount) }} TL teklif</strong>
+        <p>{{ item.body }}</p>
+        <small class="offer-status status-{{ item.offer_status }}">{% if item.offer_status == 'pending' %}Yanıt bekliyor{% elif item.offer_status == 'accepted' %}Kabul edildi{% else %}Reddedildi{% endif %}</small>
+        {% if item.offer_status == 'pending' and item.sender_id|string != current_user.id|string %}
+        <form method="post" action="{{ url_for('main.answer_offer', message_id=item.id) }}" class="offer-actions">
+          <button class="button primary" name="action" value="accepted" type="submit">Kabul et</button>
+          <button class="button secondary" name="action" value="rejected" type="submit">Reddet</button>
+        </form>
+        {% endif %}
+        {% elif item.message_type == 'request' %}
+        <strong>Yeni ürün talebi</strong><p>{{ item.body }}</p>
+        {% else %}<p>{{ item.body }}</p>{% endif %}
+      </article>
+      {% else %}<p class="room-empty">İlk mesajı göndererek görüşmeyi başlat.</p>{% endfor %}
+    </div>
+    <div class="message-composers">
+      <form method="post" action="{{ url_for('main.send_message', conversation_id=active_conversation.id) }}" class="message-compose">
+        <textarea name="body" rows="2" maxlength="1000" required placeholder="Mesajını yaz..."></textarea>
+        <button class="button primary" type="submit">Gönder</button>
+      </form>
+      {% if current_user.id|string != active_conversation.seller_id|string and 'Satış' in active_conversation.exchange_modes.split('|') and active_conversation.listing_price %}
+      <details class="inline-offer">
+        <summary>Yeni fiyat teklifi ver</summary>
+        <form method="post" action="{{ url_for('main.make_offer', listing_id=active_conversation.listing_id) }}" class="offer-compose">
+          <input type="number" name="amount" min="1" step="0.01" required placeholder="Teklif (TL)">
+          <input name="note" maxlength="500" placeholder="Kısa not (isteğe bağlı)">
+          <button class="button secondary" type="submit">Teklif et</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="room-empty large"><strong>Bir görüşme seç.</strong><p>Mesajların ve fiyat tekliflerin burada görünür.</p></div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

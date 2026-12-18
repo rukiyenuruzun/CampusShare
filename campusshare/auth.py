@@ -16,7 +16,7 @@ from flask import (
 )
 
 from .firebase_service import verify_auth_token
-from .repository import get_user, upsert_authenticated_user
+from .repository import get_user, upsert_authenticated_user, user_notifications
 
 
 bp = Blueprint("auth", __name__)
@@ -56,7 +56,15 @@ def load_logged_in_user():
 
 @bp.app_context_processor
 def inject_auth_context():
-    return {"current_user": getattr(g, "user", None)}
+    current_user = getattr(g, "user", None)
+    notifications = user_notifications(current_user["id"]) if current_user else []
+    return {
+        "current_user": current_user,
+        "user_notifications": notifications,
+        "unread_notification_count": sum(
+            not bool(item["is_read"]) for item in notifications
+        ),
+    }
 
 
 @bp.get("/giris")

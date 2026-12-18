@@ -177,6 +177,17 @@ def create_listing(data):
         "INSERT INTO listing_modes (listing_id, mode) VALUES (?, ?)",
         [(cursor.lastrowid, mode) for mode in data["exchange_modes"]],
     )
+    database.executemany(
+        """
+        INSERT INTO listing_images
+            (listing_id, image_filename, image_url, sort_order)
+        VALUES (?, ?, ?, ?)
+        """,
+        [
+            (cursor.lastrowid, image.get("filename"), image.get("url"), position)
+            for position, image in enumerate(data.get("images") or [])
+        ],
+    )
     database.commit()
     return cursor.lastrowid
 
@@ -190,9 +201,15 @@ def get_listing(listing_id):
         owner = get_user(listing.get("owner_id")) or {}
         listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
         listing["is_verified"] = owner.get("is_verified", False)
+        if not listing.get("images") and (listing.get("image_url") or listing.get("image_filename")):
+            listing["images"] = [{
+                "url": listing.get("image_url"),
+                "filename": listing.get("image_filename"),
+            }]
         return listing
 
-    return get_db().execute(
+    database = get_db()
+    row = database.execute(
         """
         SELECT listings.*, users.display_name, users.is_verified,
                (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
@@ -202,6 +219,23 @@ def get_listing(listing_id):
         """,
         (listing_id,),
     ).fetchone()
+    if row is None:
+        return None
+    listing = dict(row)
+    images = database.execute(
+        """
+        SELECT image_filename AS filename, image_url AS url
+        FROM listing_images WHERE listing_id = ? ORDER BY sort_order, id
+        """,
+        (listing_id,),
+    ).fetchall()
+    listing["images"] = [dict(image) for image in images]
+    if not listing["images"] and (listing.get("image_url") or listing.get("image_filename")):
+        listing["images"] = [{
+            "url": listing.get("image_url"),
+            "filename": listing.get("image_filename"),
+        }]
+    return listing
 
 
 def get_user(user_id):
@@ -531,6 +565,285 @@ def create_exchange_request(data):
             data["request_type"], data["duration"], data["handover_point"],
             data["handover_date"], data["handover_time"], data["note"],
         ),
+    )
+    database.commit()
+
+
+def create_notification(user_id, notification_type, title, body, target_url):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        reference = _firestore_client().collection("notifications").document()
+        reference.set({
+            "user_id": str(user_id),
+            "notification_type": notification_type,
+            "title": title,
+            "body": body,
+            "target_url": target_url,
+            "is_read": False,
+            "created_at": firestore.SERVER_TIMESTAMP,
+        })
+        return reference.id
+
+    database = get_db()
+    cursor = database.execute(
+        """
+        INSERT INTO notifications
+            (user_id, notification_type, title, body, target_url)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (user_id, notification_type, title, body, target_url),
+    )
+    database.commit()
+    return cursor.lastrowid
+
+
+def user_notifications(user_id, limit=12):
+    if uses_firestore():
+        items = [
+            _document_data(document)
+            for document in _firestore_client().collection("notifications").stream()
+            if str((document.to_dict() or {}).get("user_id")) == str(user_id)
+        ]
+        items.sort(key=_timestamp_value, reverse=True)
+        return items[:limit]
+    return get_db().execute(
+        """
+        SELECT * FROM notifications WHERE user_id = ?
+        ORDER BY created_at DESC, id DESC LIMIT ?
+        """,
+        (user_id, limit),
+    ).fetchall()
+
+
+def mark_notification_read(notification_id, user_id):
+    if uses_firestore():
+        reference = _firestore_client().collection("notifications").document(str(notification_id))
+        document = reference.get()
+        if document.exists and str((document.to_dict() or {}).get("user_id")) == str(user_id):
+            reference.update({"is_read": True})
+            return True
+        return False
+    database = get_db()
+    cursor = database.execute(
+        "UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?",
+        (notification_id, user_id),
+    )
+    database.commit()
+    return cursor.rowcount > 0
+
+
+def mark_all_notifications_read(user_id):
+    if uses_firestore():
+        client = _firestore_client()
+        batch = client.batch()
+        found = False
+        for document in client.collection("notifications").stream():
+            data = document.to_dict() or {}
+            if str(data.get("user_id")) == str(user_id) and not data.get("is_read"):
+                batch.update(document.reference, {"is_read": True})
+                found = True
+        if found:
+            batch.commit()
+        return
+    database = get_db()
+    database.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ?", (user_id,))
+    database.commit()
+
+
+def get_or_create_conversation(listing_id, buyer_id, seller_id):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        client = _firestore_client()
+        for document in client.collection("conversations").stream():
+            data = document.to_dict() or {}
+            if (
+                str(data.get("listing_id")) == str(listing_id)
+                and str(data.get("buyer_id")) == str(buyer_id)
+                and str(data.get("seller_id")) == str(seller_id)
+            ):
+                return document.id
+        reference = client.collection("conversations").document()
+        reference.set({
+            "listing_id": str(listing_id),
+            "buyer_id": str(buyer_id),
+            "seller_id": str(seller_id),
+            "participant_ids": [str(buyer_id), str(seller_id)],
+            "created_at": firestore.SERVER_TIMESTAMP,
+            "updated_at": firestore.SERVER_TIMESTAMP,
+        })
+        return reference.id
+
+    database = get_db()
+    existing = database.execute(
+        """
+        SELECT id FROM conversations
+        WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?
+        """,
+        (listing_id, buyer_id, seller_id),
+    ).fetchone()
+    if existing:
+        return existing["id"]
+    cursor = database.execute(
+        "INSERT INTO conversations (listing_id, buyer_id, seller_id) VALUES (?, ?, ?)",
+        (listing_id, buyer_id, seller_id),
+    )
+    database.commit()
+    return cursor.lastrowid
+
+
+def _enrich_conversation(conversation):
+    item = dict(conversation)
+    listing = get_listing(item.get("listing_id")) or {}
+    buyer_record = get_user(item.get("buyer_id"))
+    seller_record = get_user(item.get("seller_id"))
+    buyer = dict(buyer_record) if buyer_record else {}
+    seller = dict(seller_record) if seller_record else {}
+    item.update({
+        "listing_title": listing.get("title", "İlan"),
+        "listing_price": listing.get("price"),
+        "exchange_modes": listing.get("exchange_modes", ""),
+        "buyer_name": buyer.get("display_name", "Kullanıcı"),
+        "seller_name": seller.get("display_name", "Kullanıcı"),
+    })
+    return item
+
+
+def get_conversation(conversation_id, user_id=None):
+    if uses_firestore():
+        document = _firestore_client().collection("conversations").document(str(conversation_id)).get()
+        if not document.exists:
+            return None
+        conversation = _document_data(document)
+    else:
+        row = get_db().execute(
+            "SELECT * FROM conversations WHERE id = ?", (conversation_id,)
+        ).fetchone()
+        conversation = dict(row) if row else None
+    if conversation is None:
+        return None
+    if user_id is not None and str(user_id) not in {
+        str(conversation.get("buyer_id")), str(conversation.get("seller_id"))
+    }:
+        return None
+    return _enrich_conversation(conversation)
+
+
+def list_conversations(user_id):
+    if uses_firestore():
+        conversations = [
+            _document_data(document)
+            for document in _firestore_client().collection("conversations").stream()
+            if str(user_id) in {
+                str((document.to_dict() or {}).get("buyer_id")),
+                str((document.to_dict() or {}).get("seller_id")),
+            }
+        ]
+        conversations.sort(
+            key=lambda item: (
+                item.get("updated_at").timestamp()
+                if hasattr(item.get("updated_at"), "timestamp") else 0
+            ),
+            reverse=True,
+        )
+    else:
+        conversations = [
+            dict(row) for row in get_db().execute(
+                """
+                SELECT * FROM conversations WHERE buyer_id = ? OR seller_id = ?
+                ORDER BY updated_at DESC, id DESC
+                """,
+                (user_id, user_id),
+            ).fetchall()
+        ]
+    results = []
+    for conversation in conversations:
+        item = _enrich_conversation(conversation)
+        messages = conversation_messages(item["id"])
+        item["last_message"] = messages[-1]["body"] if messages else "Konuşma başladı"
+        results.append(item)
+    return results
+
+
+def conversation_messages(conversation_id):
+    if uses_firestore():
+        messages = [
+            _document_data(document)
+            for document in _firestore_client().collection("messages").stream()
+            if str((document.to_dict() or {}).get("conversation_id")) == str(conversation_id)
+        ]
+        messages.sort(key=_timestamp_value)
+        for message in messages:
+            sender = get_user(message.get("sender_id")) or {}
+            message["sender_name"] = sender.get("display_name", "Kullanıcı")
+        return messages
+    return get_db().execute(
+        """
+        SELECT messages.*, users.display_name AS sender_name
+        FROM messages JOIN users ON users.id = messages.sender_id
+        WHERE conversation_id = ? ORDER BY messages.created_at, messages.id
+        """,
+        (conversation_id,),
+    ).fetchall()
+
+
+def add_conversation_message(
+    conversation_id, sender_id, body, message_type="text",
+    offer_amount=None, offer_status=None,
+):
+    if uses_firestore():
+        from firebase_admin import firestore
+
+        client = _firestore_client()
+        reference = client.collection("messages").document()
+        reference.set({
+            "conversation_id": str(conversation_id),
+            "sender_id": str(sender_id),
+            "message_type": message_type,
+            "body": body,
+            "offer_amount": offer_amount,
+            "offer_status": offer_status,
+            "created_at": firestore.SERVER_TIMESTAMP,
+        })
+        client.collection("conversations").document(str(conversation_id)).update({
+            "updated_at": firestore.SERVER_TIMESTAMP,
+        })
+        return reference.id
+    database = get_db()
+    cursor = database.execute(
+        """
+        INSERT INTO messages
+            (conversation_id, sender_id, message_type, body, offer_amount, offer_status)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (conversation_id, sender_id, message_type, body, offer_amount, offer_status),
+    )
+    database.execute(
+        "UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (conversation_id,),
+    )
+    database.commit()
+    return cursor.lastrowid
+
+
+def get_message(message_id):
+    if uses_firestore():
+        document = _firestore_client().collection("messages").document(str(message_id)).get()
+        return _document_data(document) if document.exists else None
+    row = get_db().execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def update_offer_status(message_id, status):
+    if uses_firestore():
+        _firestore_client().collection("messages").document(str(message_id)).update({
+            "offer_status": status,
+        })
+        return
+    database = get_db()
+    database.execute(
+        "UPDATE messages SET offer_status = ? WHERE id = ?", (status, message_id)
     )
     database.commit()
 

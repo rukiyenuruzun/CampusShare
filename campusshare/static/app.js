@@ -53,9 +53,9 @@ if (listingForm) {
   const pricePanel = listingForm.querySelector("[data-price-panel]");
   const priceInput = listingForm.querySelector("[data-price-input]");
   const imageInput = listingForm.querySelector("[data-image-input]");
-  const imagePreview = listingForm.querySelector("[data-image-preview]");
+  const imagePreviews = listingForm.querySelector("[data-image-previews]");
   const imagePlaceholder = listingForm.querySelector("[data-image-placeholder]");
-  let previewObjectUrl;
+  let previewObjectUrls = [];
 
   function updatePricePanel() {
     const saleSelected = saleInput.checked;
@@ -78,26 +78,38 @@ if (listingForm) {
   nonSaleInputs.forEach((input) => input.addEventListener("change", updateSelectAllState));
   saleInput.addEventListener("change", updatePricePanel);
   imageInput.addEventListener("change", () => {
-    const file = imageInput.files[0];
-    if (previewObjectUrl) {
-      URL.revokeObjectURL(previewObjectUrl);
-      previewObjectUrl = undefined;
-    }
-    if (!file) {
-      imagePreview.hidden = true;
+    const files = Array.from(imageInput.files);
+    previewObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    previewObjectUrls = [];
+    imagePreviews.replaceChildren();
+    if (!files.length) {
+      imagePreviews.hidden = true;
       imagePlaceholder.hidden = false;
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      window.alert("Fotoğraf en fazla 4 MB olabilir.");
+    if (files.length > 5) {
+      window.alert("En fazla 5 fotoğraf ekleyebilirsin.");
       imageInput.value = "";
-      imagePreview.hidden = true;
+      imagePreviews.hidden = true;
       imagePlaceholder.hidden = false;
       return;
     }
-    previewObjectUrl = URL.createObjectURL(file);
-    imagePreview.src = previewObjectUrl;
-    imagePreview.hidden = false;
+    if (files.some((file) => file.size > 4 * 1024 * 1024)) {
+      window.alert("Her fotoğraf en fazla 4 MB olabilir.");
+      imageInput.value = "";
+      imagePreviews.hidden = true;
+      imagePlaceholder.hidden = false;
+      return;
+    }
+    files.forEach((file, index) => {
+      const objectUrl = URL.createObjectURL(file);
+      previewObjectUrls.push(objectUrl);
+      const image = document.createElement("img");
+      image.src = objectUrl;
+      image.alt = `Seçilen ürün fotoğrafı ${index + 1}`;
+      imagePreviews.append(image);
+    });
+    imagePreviews.hidden = false;
     imagePlaceholder.hidden = true;
   });
   listingForm.addEventListener("submit", (event) => {

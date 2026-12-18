@@ -32,22 +32,32 @@ from .passport import (
     parse_json_field,
 )
 from .repository import (
+    add_conversation_message,
     add_listing_question,
     add_user_review,
     answer_listing_question,
     create_exchange_request,
     create_listing,
+    create_notification,
+    conversation_messages,
     featured_listings,
     find_listings,
+    get_conversation,
     get_listing,
     get_listing_question,
+    get_message,
+    get_or_create_conversation,
     get_review,
     get_user,
     listing_stats,
     listing_questions,
     profile_data,
+    list_conversations,
+    mark_all_notifications_read,
+    mark_notification_read,
     record_listing_buyer_feedback,
     reply_user_review,
+    update_offer_status,
 )
 
 
@@ -73,6 +83,8 @@ HANDOVER_POINTS = [
     "Yurt Lobisi",
 ]
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_LISTING_IMAGES = 5
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
 def prepare_listing_image(upload):
@@ -83,6 +95,12 @@ def prepare_listing_image(upload):
     extension = os.path.splitext(safe_name)[1].lower()
     if extension not in ALLOWED_IMAGE_EXTENSIONS:
         return None, "Fotoğraf JPG, PNG veya WebP formatında olmalıdır."
+
+    upload.stream.seek(0, os.SEEK_END)
+    size = upload.stream.tell()
+    upload.stream.seek(0)
+    if size > MAX_IMAGE_BYTES:
+        return None, "Her fotoğraf en fazla 4 MB olabilir."
 
     header = upload.stream.read(12)
     upload.stream.seek(0)
@@ -194,8 +212,22 @@ def new_listing():
             )
         }
         exchange_modes = list(dict.fromkeys(request.form.getlist("exchange_modes")))
-        image_upload = request.files.get("image")
-        image_filename, image_error = prepare_listing_image(image_upload)
+        image_uploads = [
+            upload for upload in request.files.getlist("images") if upload.filename
+        ]
+        if not image_uploads and request.files.get("image"):
+            image_uploads = [request.files["image"]]
+        prepared_images = []
+        image_error = None
+        if len(image_uploads) > MAX_LISTING_IMAGES:
+            image_error = f"En fazla {MAX_LISTING_IMAGES} fotoğraf ekleyebilirsin."
+        else:
+            for image_upload in image_uploads:
+                image_filename, current_error = prepare_listing_image(image_upload)
+                if current_error:
+                    image_error = current_error
+                    break
+                prepared_images.append((image_upload, image_filename))
         error = None
         required_fields = [
             form["title"],
@@ -216,7 +248,7 @@ def new_listing():
             error = image_error
         elif not error and not all(required_fields):
             error = "Lütfen zorunlu alanları doldurun."
-        elif not image_filename:
+        elif not prepared_images:
             error = "Durum değerlendirmesi için en az bir ürün fotoğrafı ekleyin."
         elif form["category"] not in FILTER_CATEGORIES:
             error = "Geçerli bir kategori seçin."
@@ -253,7 +285,7 @@ def new_listing():
                 "title": form["title"],
                 "brand": form["brand"],
                 "category": form["category"],
-                "photos": [image_filename] if image_filename else [],
+                "photos": [filename for _upload, filename in prepared_images],
                 "condition_answers": condition_answers,
                 "safety_declaration": safety_declaration,
                 "seller_confirmed": seller_confirmed,
@@ -266,10 +298,21 @@ def new_listing():
                 "Ücretsiz",
             )
             price_status = "Manuel inceleme" if "Satış" in exchange_modes else "Fiyat yok"
-            image_url, upload_error = store_listing_image(image_upload, image_filename)
+            stored_images = []
+            upload_error = None
+            for image_upload, image_filename in prepared_images:
+                image_url, current_error = store_listing_image(image_upload, image_filename)
+                if current_error:
+                    upload_error = current_error
+                    break
+                stored_images.append({
+                    "filename": image_filename if not image_url else None,
+                    "url": image_url,
+                })
             if upload_error:
                 flash(upload_error, "error")
             else:
+                primary_image = stored_images[0]
                 listing_id = create_listing({
                     "owner_id": g.user["id"],
                     "title": form["title"],
@@ -293,8 +336,9 @@ def new_listing():
                     "reuse_count": 0,
                     "material_tip": form["material_tip"],
                     "handover_point": form["handover_point"],
-                    "image_filename": image_filename if not image_url else None,
-                    "image_url": image_url,
+                    "image_filename": primary_image["filename"],
+                    "image_url": primary_image["url"],
+                    "images": stored_images,
                     "price": price,
                     "currency": "TRY",
                     "price_status": price_status,
@@ -553,7 +597,26 @@ def request_listing(listing_id):
             "handover_time": handover_time,
             "note": note,
         })
-        flash("Talebin kaydedildi. Bu sürümde ilan sahibine bildirim gönderilmiyor.", "success")
+        conversation_id = get_or_create_conversation(
+            listing_id, g.user["id"], listing["owner_id"]
+        )
+        request_body = (
+            f"{request_type} talebi · {handover_date} {handover_time} · "
+            f"{handover_point}"
+        )
+        if note:
+            request_body += f" · {note}"
+        add_conversation_message(
+            conversation_id, g.user["id"], request_body, message_type="request"
+        )
+        create_notification(
+            listing["owner_id"],
+            "request",
+            f"{listing['title']} için yeni talep",
+            f"{receiver_name}, {request_type} talebi gönderdi.",
+            url_for("main.messages", conversation_id=conversation_id),
+        )
+        flash("Talebin kaydedildi ve ilan sahibine bildirim gönderildi.", "success")
 
     return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
@@ -565,8 +628,139 @@ def roadmap():
 
 @bp.get("/mesajlar")
 @login_required
-def messages_prototype():
-    return send_from_directory(
-        os.path.join(current_app.root_path, "prototypes"),
-        "mesajlasma-pazarlik.html",
+def messages():
+    conversations = list_conversations(g.user["id"])
+    selected_id = request.args.get("conversation_id")
+    active = get_conversation(selected_id, g.user["id"]) if selected_id else None
+    if active is None and conversations:
+        active = get_conversation(conversations[0]["id"], g.user["id"])
+    message_items = conversation_messages(active["id"]) if active else []
+    return render_template(
+        "messages.html",
+        conversations=conversations,
+        active_conversation=active,
+        conversation_messages=message_items,
     )
+
+
+@bp.post("/ilan/<listing_id>/mesaj")
+@login_required
+def start_listing_conversation(listing_id):
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] != "Aktif":
+        abort(404)
+    if str(listing["owner_id"]) == str(g.user["id"]):
+        abort(403)
+    conversation_id = get_or_create_conversation(
+        listing_id, g.user["id"], listing["owner_id"]
+    )
+    return redirect(url_for("main.messages", conversation_id=conversation_id))
+
+
+@bp.post("/mesaj/<conversation_id>")
+@login_required
+def send_message(conversation_id):
+    conversation = get_conversation(conversation_id, g.user["id"])
+    if conversation is None:
+        abort(404)
+    body = request.form.get("body", "").strip()
+    if not body:
+        flash("Mesaj alanı boş bırakılamaz.", "error")
+    elif len(body) > 1000:
+        flash("Mesaj en fazla 1000 karakter olabilir.", "error")
+    else:
+        add_conversation_message(conversation_id, g.user["id"], body)
+        recipient_id = (
+            conversation["seller_id"]
+            if str(g.user["id"]) == str(conversation["buyer_id"])
+            else conversation["buyer_id"]
+        )
+        create_notification(
+            recipient_id,
+            "message",
+            f"{conversation['listing_title']} hakkında yeni mesaj",
+            f"{g.user['display_name']}: {body[:100]}",
+            url_for("main.messages", conversation_id=conversation_id),
+        )
+    return redirect(url_for("main.messages", conversation_id=conversation_id))
+
+
+@bp.post("/ilan/<listing_id>/teklif")
+@login_required
+def make_offer(listing_id):
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] != "Aktif":
+        abort(404)
+    if str(listing["owner_id"]) == str(g.user["id"]):
+        abort(403)
+    if "Satış" not in listing["exchange_modes"].split("|") or not listing["price"]:
+        abort(400)
+    try:
+        amount = float(request.form.get("amount", "").replace(",", "."))
+    except ValueError:
+        amount = 0
+    note = request.form.get("note", "").strip()
+    if amount <= 0:
+        flash("Geçerli bir teklif tutarı gir.", "error")
+        return redirect(url_for("main.listing_detail", listing_id=listing_id))
+    conversation_id = get_or_create_conversation(
+        listing_id, g.user["id"], listing["owner_id"]
+    )
+    body = note or f"{amount:.2f} TL fiyat teklifi"
+    add_conversation_message(
+        conversation_id,
+        g.user["id"],
+        body,
+        message_type="offer",
+        offer_amount=amount,
+        offer_status="pending",
+    )
+    create_notification(
+        listing["owner_id"],
+        "offer",
+        f"{listing['title']} için yeni teklif",
+        f"{g.user['display_name']} {amount:.2f} TL teklif verdi.",
+        url_for("main.messages", conversation_id=conversation_id),
+    )
+    flash("Teklifin satıcıya gönderildi.", "success")
+    return redirect(url_for("main.messages", conversation_id=conversation_id))
+
+
+@bp.post("/teklif/<message_id>/yanit")
+@login_required
+def answer_offer(message_id):
+    message = get_message(message_id)
+    if message is None or message["message_type"] != "offer":
+        abort(404)
+    conversation = get_conversation(message["conversation_id"], g.user["id"])
+    if conversation is None or str(message["sender_id"]) == str(g.user["id"]):
+        abort(403)
+    action = request.form.get("action")
+    if action not in ("accepted", "rejected") or message["offer_status"] != "pending":
+        abort(400)
+    update_offer_status(message_id, action)
+    status_text = "kabul edildi" if action == "accepted" else "reddedildi"
+    create_notification(
+        message["sender_id"],
+        "offer_response",
+        f"Teklifin {status_text}",
+        f"{conversation['listing_title']} için teklifin {status_text}.",
+        url_for("main.messages", conversation_id=conversation["id"]),
+    )
+    flash(f"Teklif {status_text}.", "success")
+    return redirect(url_for("main.messages", conversation_id=conversation["id"]))
+
+
+@bp.post("/bildirim/<notification_id>/okundu")
+@login_required
+def read_notification(notification_id):
+    if not mark_notification_read(notification_id, g.user["id"]):
+        abort(404)
+    return ("", 204)
+
+
+@bp.post("/bildirimler/okundu")
+@login_required
+def read_all_notifications():
+    mark_all_notifications_read(g.user["id"])
+    return ("", 204)
