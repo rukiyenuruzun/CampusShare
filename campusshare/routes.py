@@ -561,3 +561,12 @@ def request_listing(listing_id):
 @bp.get("/yol-haritasi")
 def roadmap():
     return render_template("roadmap.html")
+
+
+@bp.get("/mesajlar")
+@login_required
+def messages_prototype():
+    return send_from_directory(
+        os.path.join(current_app.root_path, "prototypes"),
+        "mesajlasma-pazarlik.html",
+    )
