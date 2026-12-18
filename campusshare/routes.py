@@ -1,3 +1,4 @@
+import io
 import os
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ from flask import (
     send_from_directory,
     url_for,
 )
+from PIL import Image, ImageOps
 from werkzeug.utils import secure_filename
 
 from .auth import login_required
@@ -93,9 +95,33 @@ def prepare_listing_image(upload):
     return f"{uuid4().hex}{extension}", None
 
 
+MAX_IMAGE_SIDE = 1600
+
+
+def resize_listing_image(stream, extension):
+    image = Image.open(stream)
+    image = ImageOps.exif_transpose(image)
+    image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
+    output = io.BytesIO()
+    if extension in (".jpg", ".jpeg"):
+        image.convert("RGB").save(output, format="JPEG", quality=85, optimize=True)
+    elif extension == ".png":
+        image.save(output, format="PNG", optimize=True)
+    else:
+        image.save(output, format="WEBP", quality=85)
+    return output.getvalue()
+
+
 def store_listing_image(upload, image_filename):
     if not image_filename:
         return None, None
+
+    extension = os.path.splitext(image_filename)[1].lower()
+    try:
+        image_bytes = resize_listing_image(upload.stream, extension)
+    except Exception:
+        current_app.logger.exception("Image resize failed")
+        return None, "Fotoğraf işlenemedi. Lütfen başka bir fotoğraf deneyin."
 
     if current_app.config.get("IMAGE_BACKEND") == "blob":
         try:
@@ -103,7 +129,7 @@ def store_listing_image(upload, image_filename):
 
             blob = put_blob(
                 f"listings/{image_filename}",
-                upload.read(),
+                image_bytes,
                 access="public",
                 add_random_suffix=True,
                 content_type=upload.mimetype,
@@ -113,7 +139,8 @@ def store_listing_image(upload, image_filename):
             current_app.logger.exception("Vercel Blob upload failed")
             return None, "Fotoğraf bulut depolamaya yüklenemedi. Lütfen tekrar deneyin."
 
-    upload.save(os.path.join(current_app.config["UPLOAD_FOLDER"], image_filename))
+    with open(os.path.join(current_app.config["UPLOAD_FOLDER"], image_filename), "wb") as saved:
+        saved.write(image_bytes)
     return None, None
 
 
