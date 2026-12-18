@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
+  <script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,6 +28,7 @@
       <a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>
       {% endif %}
     </nav>
+    {% if current_user %}{% include "_favorites.html" %}{% endif %}
   </header>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
