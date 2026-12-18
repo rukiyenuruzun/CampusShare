@@ -52,6 +52,9 @@ if (listingForm) {
   const selectAllInput = listingForm.querySelector("[data-select-all-modes]");
   const pricePanel = listingForm.querySelector("[data-price-panel]");
   const priceInput = listingForm.querySelector("[data-price-input]");
+  const priceLimitHint = listingForm.querySelector("[data-price-limit-hint]");
+  const categoryInput = listingForm.querySelector("select[name='category']");
+  const priceLimits = JSON.parse(pricePanel.dataset.priceLimits || "{}");
   const imageInput = listingForm.querySelector("[data-image-input]");
   const imagePreviews = listingForm.querySelector("[data-image-previews]");
   const imagePlaceholder = listingForm.querySelector("[data-image-placeholder]");
@@ -62,6 +65,18 @@ if (listingForm) {
     pricePanel.hidden = !saleSelected;
     priceInput.required = saleSelected;
     if (!saleSelected) priceInput.value = "";
+  }
+
+  function updatePriceLimits() {
+    const limits = priceLimits[categoryInput.value];
+    if (!limits) {
+      priceInput.removeAttribute("max");
+      priceLimitHint.textContent = "Bu kategori için fiyat ekip kontrolüne gönderilir.";
+      return;
+    }
+    priceInput.min = String(limits.minimum);
+    priceInput.max = String(limits.maximum);
+    priceLimitHint.textContent = `Bu kategoride izin verilen pilot fiyat aralığı ${limits.minimum.toLocaleString("tr-TR")}–${limits.maximum.toLocaleString("tr-TR")} TL.`;
   }
 
   function updateSelectAllState() {
@@ -77,6 +92,7 @@ if (listingForm) {
   });
   nonSaleInputs.forEach((input) => input.addEventListener("change", updateSelectAllState));
   saleInput.addEventListener("change", updatePricePanel);
+  categoryInput.addEventListener("change", updatePriceLimits);
   imageInput.addEventListener("change", () => {
     const files = Array.from(imageInput.files);
     previewObjectUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -122,6 +138,7 @@ if (listingForm) {
 
   updateSelectAllState();
   updatePricePanel();
+  updatePriceLimits();
 }
 
 const imageLightbox = document.querySelector("[data-image-lightbox]");

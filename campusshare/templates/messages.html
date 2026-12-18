@@ -50,7 +50,8 @@
       <details class="inline-offer">
         <summary>Yeni fiyat teklifi ver</summary>
         <form method="post" action="{{ url_for('main.make_offer', listing_id=active_conversation.listing_id) }}" class="offer-compose">
-          <input type="number" name="amount" min="1" step="0.01" required placeholder="Teklif (TL)">
+          {% set active_price_limit = price_limits.get(active_conversation.listing_category) %}
+          <input type="number" name="amount" min="{{ active_price_limit.minimum if active_price_limit else 1 }}" {% if active_price_limit %}max="{{ active_price_limit.maximum }}"{% endif %} step="0.01" required placeholder="Teklif (TL)">
           <input name="note" maxlength="500" placeholder="Kısa not (isteğe bağlı)">
           <button class="button secondary" type="submit">Teklif et</button>
         </form>

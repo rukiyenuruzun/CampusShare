@@ -31,6 +31,7 @@ from .passport import (
     map_publication_to_listing_status,
     parse_json_field,
 )
+from .price_governance import evaluate_price, public_price_limits
 from .repository import (
     add_conversation_message,
     add_listing_question,
@@ -244,6 +245,7 @@ def new_listing():
             price = None
             error = "Fiyatı geçerli bir sayı olarak girin."
 
+        price_result = None
         if image_error:
             error = image_error
         elif not error and not all(required_fields):
@@ -256,6 +258,13 @@ def new_listing():
             error = "En az bir geçerli paylaşım seçeneği belirleyin."
         elif "Satış" in exchange_modes and (price is None or price <= 0):
             error = "Satış seçeneği için geçerli bir fiyat girin."
+
+        if not error and "Satış" in exchange_modes:
+            price_result = evaluate_price(
+                form["category"], price, allow_without_comparables=True
+            )
+            if price_result["blocked"]:
+                error = price_result["price_explanation"]
 
         condition_answers = {}
         if not error:
@@ -297,7 +306,9 @@ def new_listing():
                 (mode for mode in exchange_modes if mode in NON_SALE_TYPES),
                 "Ücretsiz",
             )
-            price_status = "Manuel inceleme" if "Satış" in exchange_modes else "Fiyat yok"
+            price_status = price_result["price_status"] if price_result else "Fiyat yok"
+            if price_result and price_result["listing_status"] != "Aktif":
+                listing_status = price_result["listing_status"]
             stored_images = []
             upload_error = None
             for image_upload, image_filename in prepared_images:
@@ -343,6 +354,18 @@ def new_listing():
                     "currency": "TRY",
                     "price_status": price_status,
                     "price_explanation": form["price_explanation"] or None,
+                    "price_governance_explanation": (
+                        price_result["price_explanation"] if price_result else None
+                    ),
+                    "price_reason_code": (
+                        price_result["reason_code"] if price_result else None
+                    ),
+                    "reference_price": (
+                        price_result["reference_price"] if price_result else None
+                    ),
+                    "price_ceiling": (
+                        price_result["price_ceiling"] if price_result else None
+                    ),
                     "status": listing_status,
                 })
                 pub_label = PUBLICATION_LABELS_TR.get(
@@ -369,6 +392,7 @@ def new_listing():
         exchange_types=EXCHANGE_TYPES,
         condition_grades=CONDITION_GRADES,
         handover_points=HANDOVER_POINTS,
+        price_limits=public_price_limits(),
     )
 
 
@@ -407,6 +431,7 @@ def listing_detail(listing_id):
         questions=listing_questions(listing_id),
         passport=passport_view,
         handover_points=HANDOVER_POINTS,
+        offer_price_limit=public_price_limits().get(listing["category"]),
     )
 
 
@@ -640,6 +665,7 @@ def messages():
         conversations=conversations,
         active_conversation=active,
         conversation_messages=message_items,
+        price_limits=public_price_limits(),
     )
 
 
@@ -700,8 +726,11 @@ def make_offer(listing_id):
     except ValueError:
         amount = 0
     note = request.form.get("note", "").strip()
-    if amount <= 0:
-        flash("Geçerli bir teklif tutarı gir.", "error")
+    price_result = evaluate_price(
+        listing["category"], amount, allow_without_comparables=True
+    )
+    if price_result["blocked"]:
+        flash(price_result["price_explanation"], "error")
         return redirect(url_for("main.listing_detail", listing_id=listing_id))
     conversation_id = get_or_create_conversation(
         listing_id, g.user["id"], listing["owner_id"]

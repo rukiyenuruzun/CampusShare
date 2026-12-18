@@ -75,13 +75,14 @@
         <label class="mode-card sale-mode"><input type="checkbox" name="exchange_modes" value="Satış" data-sale-mode><span><b>₺</b><strong>Satış</strong><small>Kampüs içinde uygun fiyatla devredilir</small></span></label>
       </div>
 
-      <div class="price-governance-panel" data-price-panel hidden>
+      <div class="price-governance-panel" data-price-panel data-price-limits='{{ price_limits|tojson }}' hidden>
         <div class="price-panel-title"><div><span class="status-dot"></span><strong>Fiyat yönetimi prototipi</strong></div><small>Manuel inceleme</small></div>
         <div class="field-grid">
           <label>Satış fiyatı (TL)<input type="number" name="price" min="1" step="0.01" placeholder="Örn. 250" data-price-input></label>
           <label>Fiyat açıklaması <span class="optional">İsteğe bağlı</span><input name="price_explanation" placeholder="Garanti, aksesuar veya özel durum"></label>
         </div>
-        <p>Türkiye’ye özgü güvenilir fiyat verisi bağlanana kadar satış ilanları otomatik üst sınır yerine manuel inceleme etiketi alır. Daha sonra medyan referans fiyat ve kategori marjı kullanılacak.</p>
+        <p class="price-limit-hint" data-price-limit-hint></p>
+        <p>Kategori sınırı sunucuda zorunlu olarak uygulanır. En az 5 doğrulanmış benzer işlem oluştuğunda medyan referans fiyat ve dinamik üst sınır da devreye girer.</p>
       </div>
     </section>
 

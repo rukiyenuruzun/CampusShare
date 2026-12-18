@@ -37,6 +37,8 @@ CREATE TABLE listings (
     price_ceiling REAL,
     price_status TEXT NOT NULL DEFAULT 'Fiyat yok',
     price_explanation TEXT,
+    price_governance_explanation TEXT,
+    price_reason_code TEXT,
     brand TEXT,
     condition_answers_json TEXT,
     passport_grade TEXT,

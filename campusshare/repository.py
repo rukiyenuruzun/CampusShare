@@ -146,18 +146,21 @@ def create_listing(data):
         INSERT INTO listings
             (owner_id, title, description, category, exchange_type,
              condition_grade, material_tip, handover_point, image_filename, image_url,
-             price, currency, price_status, price_explanation,
+             price, currency, reference_price, price_ceiling, price_status,
+             price_explanation, price_governance_explanation, price_reason_code,
              brand, condition_answers_json, passport_grade, condition_source,
              listing_safety, publication_status, reason_codes_json, defect_notes,
              exchange_verification, disputed_count, dispute_history_json, dispute_notes,
              status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             data["owner_id"], data["title"], data["description"], data["category"],
             data["exchange_type"], data["condition_grade"], data["material_tip"],
             data["handover_point"], data.get("image_filename"), data.get("image_url"),
-            data.get("price"), data["price_status"], data.get("price_explanation"),
+            data.get("price"), data.get("reference_price"), data.get("price_ceiling"),
+            data["price_status"], data.get("price_explanation"),
+            data.get("price_governance_explanation"), data.get("price_reason_code"),
             data.get("brand"),
             json.dumps(data.get("condition_answers") or {}, ensure_ascii=False),
             data.get("passport_grade"),
@@ -703,6 +706,7 @@ def _enrich_conversation(conversation):
     item.update({
         "listing_title": listing.get("title", "İlan"),
         "listing_price": listing.get("price"),
+        "listing_category": listing.get("category"),
         "exchange_modes": listing.get("exchange_modes", ""),
         "buyer_name": buyer.get("display_name", "Kullanıcı"),
         "seller_name": seller.get("display_name", "Kullanıcı"),
