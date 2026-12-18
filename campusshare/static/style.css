@@ -477,3 +477,67 @@ footer { padding: 28px 6vw; color: var(--muted); border-top: 1px solid var(--lin
   .auth-card { padding: 20px; }
   .questions-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
 }
+
+/* Condition Survey & ReUse Passport */
+.survey-panel { display: grid; gap: 18px; }
+.survey-questions { display: grid; gap: 14px; }
+.survey-question { margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: #fbfdfb; }
+.survey-question legend { padding: 0 6px; font-weight: 750; font-size: .92rem; color: var(--ink); }
+.survey-qid { display: inline-block; margin-right: 6px; padding: 2px 7px; border-radius: 999px; background: var(--mint); color: var(--green-dark); font-size: .74rem; font-weight: 800; }
+.survey-options { display: grid; gap: 8px; margin-top: 10px; }
+.survey-option { display: flex !important; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #d9e1dc; border-radius: 10px; background: white; cursor: pointer; font-weight: 550 !important; font-size: .88rem !important; transition: border-color .15s, background .15s; }
+.survey-option:hover { border-color: var(--green); background: #f4faf6; }
+.survey-option input[type="radio"] { width: 16px; height: 16px; margin: 0; accent-color: var(--green); flex: 0 0 auto; }
+
+.safety-box { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid #ead4aa; border-radius: 14px; background: #fffaf0; }
+.safety-box > strong { font-size: .9rem; color: #7a4b12; }
+.checkbox-row { display: flex !important; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .86rem !important; font-weight: 550 !important; }
+.checkbox-row input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--green); flex: 0 0 auto; }
+.confirm-row { padding: 12px 14px; border: 1px dashed #b8cdc0; border-radius: 12px; background: #f4faf6; }
+
+.passport-live-preview { padding: 18px; border: 1px solid #cde2d6; border-radius: 16px; background: linear-gradient(135deg, #f3faf6, #eaf5ee); }
+.passport-preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.passport-preview-grid > div { display: grid; gap: 3px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .86); border: 1px solid #dce9e1; }
+.passport-preview-grid span { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.passport-preview-grid strong { font-size: .95rem; color: var(--green-dark); }
+.passport-preview-hint { margin: 12px 0 6px; font-size: .84rem; color: var(--ink); font-weight: 600; }
+.passport-disclaimer, .passport-disclaimer-note { display: block; font-size: .76rem; color: var(--muted); margin-top: 10px; }
+
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; }
+.safety-clear, .pub-published { background: var(--mint); color: var(--green-dark); }
+.safety-safety-hold, .pub-on-hold, .pub-draft { background: #fff0d8; color: #875517; }
+.safety-rejected, .pub-rejected { background: #fde8e8; color: #9b1c1c; }
+
+.passport-answers-details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.passport-answers-details summary { cursor: pointer; color: var(--green); font-weight: 750; font-size: .88rem; }
+.passport-answer-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.passport-answer-list li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 12px; border-radius: 10px; background: white; border: 1px solid #e2eae5; font-size: .84rem; }
+.passport-answer-list b { color: var(--green-dark); text-align: right; }
+
+.buyer-verification-card { margin-top: 24px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: #fafcfa; }
+.buyer-verification-card h2 { margin: 4px 0 6px; font-size: 1.35rem; }
+.buyer-verification-card > p:not(.eyebrow) { color: var(--muted); margin-top: 0; font-size: .9rem; }
+.dispute-history-box { margin-top: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid #f0c9a8; background: #fff7ef; font-size: .85rem; }
+.dispute-history-box ul { margin: 8px 0 0; padding-left: 18px; color: #7a4b12; }
+.status-hold-note { padding: 13px 14px; border-radius: 12px; background: #fff5df; border: 1px solid #e6bd79; color: #735022; font-size: .86rem; }
+
+.profile-dispute-summary { margin: 18px 0 24px; }
+.profile-verification-box { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.profile-verification-box p { margin: 0; font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+.verification-pill, .dispute-count-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 750; background: #eef2ef; color: var(--ink); }
+.verification-buyer-confirmed { background: var(--mint); color: var(--green-dark); }
+.verification-disputed, .dispute-count-pill.has-disputes { background: #fde8e8; color: #9b1c1c; }
+
+.flash.info { background: #eef6ff; color: #1e429f; border-color: #c3ddfd; }
+
+.category-kitaplar { background: #eee9df; }
+.category-giyim { background: #efe6ee; }
+.category-akademik-ve-teknik-malzemeler { background: #e8e8ef; }
+.category-ev-ve-yurt-esyalari { background: #e6ebe3; }
+.category-hobi-ve-eglence { background: #e4eef2; }
+
+@media (max-width: 640px) {
+  .passport-preview-grid { grid-template-columns: 1fr; }
+  .passport-answer-list li { flex-direction: column; gap: 4px; }
+  .passport-answer-list b { text-align: left; }
+}

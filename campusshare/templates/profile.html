@@ -11,8 +11,21 @@
       <div><strong>{{ "%.1f"|format(stats.average_rating) }}</strong><span>ortalama puan</span></div>
       <div><strong>{{ stats.review_count }}</strong><span>değerlendirme</span></div>
       <div><strong>{{ listings|length }}</strong><span>ilan</span></div>
+      <div><strong>{{ stats.disputed_count }}</strong><span>itiraz (disputed)</span></div>
     </div>
   </header>
+
+  <section
+    class="profile-dispute-summary"
+    data-profile-dispute-summary
+    data-exchange-verification="{{ stats.latest_verification }}"
+    data-disputed-count="{{ stats.disputed_count }}"
+  >
+    <div class="profile-verification-box">
+      <p><strong>Son Doğrulama:</strong> {{ stats.latest_verification }}</p>
+      <p><strong>İtiraz (Disputed) Sayısı:</strong> <span data-disputed-count>{{ stats.disputed_count }}</span></p>
+    </div>
+  </section>
 
   {% if stats.negative_count > 5 %}
   <div class="account-warning" role="status"><strong>Dikkat: tekrarlayan olumsuz değerlendirmeler</strong><p>Bu profil ürün durumu veya teslim deneyimi hakkında {{ stats.negative_count }} adet 1–2 yıldızlı değerlendirme aldı.</p></div>

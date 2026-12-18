@@ -12,21 +12,61 @@
     <section class="form-panel">
       <div class="form-panel-heading"><span>01</span><div><h2>Ürün bilgileri</h2><p>İlanı anlaşılır ve karşılaştırılabilir hale getir.</p></div></div>
       <label class="photo-upload" data-photo-upload>
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input>
-        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>JPG, PNG veya WebP · En fazla 4 MB</small></span>
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-input required>
+        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>Zorunlu · JPG, PNG veya WebP · En fazla 4 MB</small></span>
         <img data-image-preview alt="Seçilen ürün fotoğrafı önizlemesi" hidden>
       </label>
       <div class="field-grid">
         <label>İlan başlığı<input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
-        <label>Kategori<select name="category" required>{% for item in categories %}<option>{{ item }}</option>{% endfor %}</select></label>
-        <label>Ürün durumu<select name="condition_grade" required>{% for item in condition_grades %}<option>{{ item }}</option>{% endfor %}</select></label>
+        <label>Marka<input name="brand" required placeholder="Örn. Casio, IKEA, Mavi"></label>
+        <label>Kategori<select name="category" required>{% for item in categories %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
         <label>Varsayılan teslim noktası<select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
       </div>
+      <input type="hidden" name="condition_grade" value="İyi">
+      <input type="hidden" name="condition_answers_json" value="{}">
+      <input type="hidden" name="passport_payload" value="{}">
       <label>Açıklama<textarea name="description" rows="4" required placeholder="Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz."></textarea></label>
     </section>
 
+    <section class="form-panel survey-panel">
+      <div class="form-panel-heading"><span>02</span><div><h2>Durum ve Güvenlik Anketi</h2><p>Seçtiğin kategoriye göre 5 kısa soruyu yanıtla; durum notun otomatik hesaplanır.</p></div></div>
+
+      <div class="survey-questions" data-condition-survey></div>
+
+      <div class="safety-box">
+        <strong>Güvenlik Beyanı</strong>
+        <label class="checkbox-row">
+          <input type="checkbox" name="safety_prohibited">
+          <span>Yasaklı ürün, ciddi güvenlik riski veya kimyasal/biyolojik kontaminasyon şüphesi var (Red).</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="safety_hazard">
+          <span>Güvenlik / temizlik / çalışma durumu konusunda emin değilim (Güvenlik Bekletme).</span>
+        </label>
+      </div>
+
+      <label>Kusur veya ek durum notu <span class="optional">İsteğe bağlı</span>
+        <textarea name="defect_notes" rows="2" placeholder="Çizik, eksik aksesuar veya batarya detayı gibi bilgileri buraya yazabilirsin."></textarea>
+      </label>
+
+      <label class="checkbox-row confirm-row">
+        <input type="checkbox" name="seller_confirmed" checked>
+        <span><strong>Satıcı Beyan Onayı:</strong> Verdiğim durum ve güvenlik bilgilerinin doğru olduğunu onaylıyorum.</span>
+      </label>
+
+      <div class="passport-live-preview" aria-live="polite">
+        <div class="passport-preview-grid">
+          <div><span>Durum Notu</span><strong data-preview-grade>Beklemede</strong></div>
+          <div><span>Güvenlik Durumu</span><strong data-preview-safety>Temiz</strong></div>
+          <div><span>Yayın Durumu</span><strong data-preview-status>Taslak</strong></div>
+        </div>
+        <p class="passport-preview-hint" data-preview-hint></p>
+        <small class="passport-disclaimer">Satıcı beyanına dayalı durum/güvenlik bildirimidir; profesyonel veya laboratuvar sertifikasyonu değildir.</small>
+      </div>
+    </section>
+
     <section class="form-panel">
-      <div class="form-panel-heading"><span>02</span><div><h2>Paylaşım seçenekleri</h2><p>Birden fazla seçenek seçebilirsin.</p></div></div>
+      <div class="form-panel-heading"><span>03</span><div><h2>Paylaşım seçenekleri</h2><p>Birden fazla seçenek seçebilirsin.</p></div></div>
       <label class="select-all-modes"><input type="checkbox" data-select-all-modes><span><strong>Fiyatsız seçeneklerin tümünü aç</strong><small>Ödünç + takas + ücretsiz</small></span></label>
       <div class="mode-card-grid">
         <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ödünç"><span><b>↻</b><strong>Ödünç</strong><small>Belirli süre sonra geri alınır</small></span></label>
@@ -46,7 +86,7 @@
     </section>
 
     <section class="form-panel">
-      <div class="form-panel-heading"><span>03</span><div><h2>ReUse Passport Lite</h2><p>Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.</p></div></div>
+      <div class="form-panel-heading"><span>04</span><div><h2>ReUse Passport Lite</h2><p>Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.</p></div></div>
       <label>Malzeme ve kullanım ömrü sonu önerisi<textarea name="material_tip" rows="3" required placeholder="Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz."></textarea></label>
     </section>
 

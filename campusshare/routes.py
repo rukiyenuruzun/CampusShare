@@ -16,6 +16,19 @@ from flask import (
 from werkzeug.utils import secure_filename
 
 from .auth import login_required
+from .passport import (
+    GRADE_LABELS_TR,
+    PASSPORT_DISCLAIMER_TR,
+    PUBLICATION_LABELS_TR,
+    SAFETY_LABELS_TR,
+    VERIFICATION_LABELS_TR,
+    evaluate_listing,
+    format_condition_answers_tr,
+    get_category_questions,
+    map_grade_to_legacy_condition,
+    map_publication_to_listing_status,
+    parse_json_field,
+)
 from .repository import (
     add_listing_question,
     add_user_review,
@@ -31,13 +44,23 @@ from .repository import (
     listing_stats,
     listing_questions,
     profile_data,
+    record_listing_buyer_feedback,
     reply_user_review,
 )
 
 
 bp = Blueprint("main", __name__)
 
-CATEGORIES = ["Elektronik", "Kitap", "Mutfak", "Kırtasiye", "Yurt Eşyası"]
+CATEGORIES = [
+    "Elektronik",
+    "Kitaplar",
+    "Giyim",
+    "Akademik ve Teknik Malzemeler",
+    "Ev ve Yurt Eşyaları",
+    "Hobi ve Eğlence",
+]
+LEGACY_CATEGORIES = ["Kitap", "Mutfak", "Kırtasiye", "Yurt Eşyası"]
+FILTER_CATEGORIES = CATEGORIES + [c for c in LEGACY_CATEGORIES if c not in CATEGORIES]
 EXCHANGE_TYPES = ["Ödünç", "Takas", "Ücretsiz", "Satış"]
 NON_SALE_TYPES = ["Ödünç", "Takas", "Ücretsiz"]
 CONDITION_GRADES = ["Yeni gibi", "İyi", "Yıpranmış"]
@@ -116,7 +139,7 @@ def listings():
     return render_template(
         "listings.html",
         listings=find_listings(search, category, exchange_type),
-        categories=CATEGORIES,
+        categories=FILTER_CATEGORIES,
         exchange_types=EXCHANGE_TYPES,
         selected_category=category,
         selected_exchange_type=exchange_type,
@@ -132,6 +155,7 @@ def new_listing():
             key: request.form.get(key, "").strip()
             for key in (
                 "title",
+                "brand",
                 "description",
                 "category",
                 "condition_grade",
@@ -139,6 +163,7 @@ def new_listing():
                 "handover_point",
                 "price",
                 "price_explanation",
+                "defect_notes",
             )
         }
         exchange_modes = list(dict.fromkeys(request.form.getlist("exchange_modes")))
@@ -147,9 +172,9 @@ def new_listing():
         error = None
         required_fields = [
             form["title"],
+            form["brand"],
             form["description"],
             form["category"],
-            form["condition_grade"],
             form["material_tip"],
             form["handover_point"],
         ]
@@ -164,14 +189,26 @@ def new_listing():
             error = image_error
         elif not error and not all(required_fields):
             error = "Lütfen zorunlu alanları doldurun."
-        elif form["category"] not in CATEGORIES:
+        elif not image_filename:
+            error = "Durum değerlendirmesi için en az bir ürün fotoğrafı ekleyin."
+        elif form["category"] not in FILTER_CATEGORIES:
             error = "Geçerli bir kategori seçin."
         elif not exchange_modes or any(mode not in EXCHANGE_TYPES for mode in exchange_modes):
             error = "En az bir geçerli paylaşım seçeneği belirleyin."
-        elif form["condition_grade"] not in CONDITION_GRADES:
-            error = "Geçerli bir ürün durumu seçin."
         elif "Satış" in exchange_modes and (price is None or price <= 0):
             error = "Satış seçeneği için geçerli bir fiyat girin."
+
+        condition_answers = {}
+        if not error:
+            category_questions = get_category_questions(form["category"])
+            for question in category_questions:
+                qid = question["id"]
+                answer = request.form.get(f"survey_{qid}", "").strip()
+                valid_values = {opt["value"] for opt in question["options"]}
+                if answer in valid_values:
+                    condition_answers[qid] = answer
+            if len(condition_answers) < len(category_questions):
+                error = "Lütfen durum değerlendirme anketindeki tüm soruları yanıtlayın."
 
         if "Satış" not in exchange_modes:
             price = None
@@ -180,6 +217,23 @@ def new_listing():
         if error:
             flash(error, "error")
         else:
+            safety_declaration = {
+                "prohibitedOrContaminated": request.form.get("safety_prohibited") == "on",
+                "hazardOrUnsure": request.form.get("safety_hazard") == "on",
+            }
+            seller_confirmed = request.form.get("seller_confirmed") == "on"
+            evaluation = evaluate_listing({
+                "title": form["title"],
+                "brand": form["brand"],
+                "category": form["category"],
+                "photos": [image_filename] if image_filename else [],
+                "condition_answers": condition_answers,
+                "safety_declaration": safety_declaration,
+                "seller_confirmed": seller_confirmed,
+            })
+
+            legacy_condition = map_grade_to_legacy_condition(evaluation["condition_grade"])
+            listing_status = map_publication_to_listing_status(evaluation["publication_status"])
             legacy_mode = next(
                 (mode for mode in exchange_modes if mode in NON_SALE_TYPES),
                 "Ücretsiz",
@@ -192,11 +246,23 @@ def new_listing():
                 listing_id = create_listing({
                     "owner_id": g.user["id"],
                     "title": form["title"],
+                    "brand": form["brand"] or None,
                     "description": form["description"],
                     "category": form["category"],
                     "exchange_type": legacy_mode,
                     "exchange_modes": exchange_modes,
-                    "condition_grade": form["condition_grade"],
+                    "condition_grade": legacy_condition,
+                    "passport_grade": evaluation["condition_grade"],
+                    "condition_source": "Seller Reported",
+                    "listing_safety": evaluation["listing_safety"],
+                    "publication_status": evaluation["publication_status"],
+                    "reason_codes": evaluation["reason_codes"],
+                    "condition_answers": condition_answers,
+                    "defect_notes": form["defect_notes"],
+                    "exchange_verification": "Seller Reported",
+                    "disputed_count": 0,
+                    "dispute_history": [],
+                    "dispute_notes": None,
                     "reuse_count": 0,
                     "material_tip": form["material_tip"],
                     "handover_point": form["handover_point"],
@@ -206,9 +272,24 @@ def new_listing():
                     "currency": "TRY",
                     "price_status": price_status,
                     "price_explanation": form["price_explanation"] or None,
-                    "status": "Aktif",
+                    "status": listing_status,
                 })
-                flash("İlan taslak kullanıcı adına yayınlandı.", "success")
+                pub_label = PUBLICATION_LABELS_TR.get(
+                    evaluation["publication_status"], evaluation["publication_status"]
+                )
+                grade_label = GRADE_LABELS_TR.get(
+                    evaluation["condition_grade"], evaluation["condition_grade"]
+                )
+                if evaluation["publication_status"] == "Published":
+                    flash(
+                        f"İlan yayınlandı · Durum notu: {grade_label} ({pub_label}).",
+                        "success",
+                    )
+                else:
+                    flash(
+                        f"İlan kaydedildi · Durum notu: {grade_label} · Yayın durumu: {pub_label}.",
+                        "info",
+                    )
                 return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
     return render_template(
@@ -225,10 +306,35 @@ def listing_detail(listing_id):
     listing = get_listing(listing_id)
     if listing is None:
         abort(404)
+    listing_dict = dict(listing)
+    raw_answers = listing_dict.get("condition_answers_json") or listing_dict.get("condition_answers")
+    raw_disputes = listing_dict.get("dispute_history_json") or listing_dict.get("dispute_history")
+    passport_grade = listing_dict.get("passport_grade")
+    listing_safety = listing_dict.get("listing_safety") or "Clear"
+    publication_status = listing_dict.get("publication_status") or "Published"
+    exchange_verification = listing_dict.get("exchange_verification") or "Seller Reported"
+    passport_view = {
+        "grade": passport_grade,
+        "grade_label": GRADE_LABELS_TR.get(passport_grade, listing_dict.get("condition_grade")),
+        "condition_source": listing_dict.get("condition_source") or "Seller Reported",
+        "listing_safety": listing_safety,
+        "safety_label": SAFETY_LABELS_TR.get(listing_safety, listing_safety),
+        "publication_status": publication_status,
+        "publication_label": PUBLICATION_LABELS_TR.get(publication_status, publication_status),
+        "exchange_verification": exchange_verification,
+        "verification_label": VERIFICATION_LABELS_TR.get(exchange_verification, exchange_verification),
+        "disputed_count": int(listing_dict.get("disputed_count") or 0),
+        "dispute_history": parse_json_field(raw_disputes, []),
+        "dispute_notes": listing_dict.get("dispute_notes"),
+        "answers": format_condition_answers_tr(listing_dict["category"], raw_answers),
+        "defect_notes": listing_dict.get("defect_notes"),
+        "disclaimer": PASSPORT_DISCLAIMER_TR,
+    }
     return render_template(
         "listing_detail.html",
         listing=listing,
         questions=listing_questions(listing_id),
+        passport=passport_view,
         handover_points=HANDOVER_POINTS,
     )
 
@@ -282,6 +388,35 @@ def answer_question(question_id):
     return redirect(
         url_for("main.listing_detail", listing_id=question["listing_id"]) + "#questions"
     )
+
+
+@bp.post("/ilan/<listing_id>/dogrulama")
+@login_required
+def verify_listing_handover(listing_id):
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] != "Aktif":
+        abort(404)
+    if str(listing["owner_id"]) == str(g.user["id"]):
+        abort(403)
+
+    feedback_type = request.form.get("feedback_type", "").strip()
+    note = request.form.get("dispute_note", "").strip()
+
+    if feedback_type not in ("Buyer Confirmed", "Disputed"):
+        flash("Geçerli bir doğrulama seçeneği belirleyin.", "error")
+    elif feedback_type == "Disputed" and not note:
+        flash("İtiraz bildirimi için kısa bir açıklama yazın.", "error")
+    else:
+        record_listing_buyer_feedback(listing_id, feedback_type, note)
+        if feedback_type == "Buyer Confirmed":
+            flash("Teslim sonrası alıcı onayı kaydedildi.", "success")
+        else:
+            flash(
+                "İtiraz (Disputed) kaydı eklendi. Orijinal satıcı beyanı notu korunur.",
+                "info",
+            )
+
+    return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
 
 @bp.get("/profil/<user_id>")
