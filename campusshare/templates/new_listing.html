@@ -54,6 +54,11 @@
         <span><strong>Satıcı Beyan Onayı:</strong> Verdiğim durum ve güvenlik bilgilerinin doğru olduğunu onaylıyorum.</span>
       </label>
 
+      <label class="checkbox-row confirm-row">
+        <input type="checkbox" name="hygiene_confirmed" required>
+        <span><strong>Hijyen Onayı:</strong> <a href="{{ url_for('main.hygiene_guide') }}" target="_blank">Hijyen rehberini</a> okudum, ürünü temizledim ve paylaşılmaması gereken ürünler arasında olmadığını onaylıyorum.</span>
+      </label>
+
       <div class="passport-live-preview" aria-live="polite">
         <div class="passport-preview-grid">
           <div><span>Durum Notu</span><strong data-preview-grade>Beklemede</strong></div>
