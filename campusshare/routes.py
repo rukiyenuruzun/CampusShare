@@ -787,6 +787,10 @@ def read_notification(notification_id):
         abort(404)
     return ("", 204)
 
+@bp.get("/hijyen-rehberi")
+def hygiene_guide():
+    return render_template("hygiene.html")
+
 
 @bp.post("/bildirimler/okundu")
 @login_required
