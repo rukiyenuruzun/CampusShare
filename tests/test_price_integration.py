@@ -56,6 +56,7 @@ class PriceIntegrationTests(unittest.TestCase):
             "exchange_modes": ["Satış"],
             "price": str(price),
             "seller_confirmed": "on",
+            "hygiene_confirmed": "on",
             "images": [(self._photo(), "product.jpg")],
         }
         for question in get_category_questions("Elektronik"):

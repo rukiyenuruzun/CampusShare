@@ -256,6 +256,8 @@ def new_listing():
             error = "Geçerli bir kategori seçin."
         elif not exchange_modes or any(mode not in EXCHANGE_TYPES for mode in exchange_modes):
             error = "En az bir geçerli paylaşım seçeneği belirleyin."
+        elif request.form.get("hygiene_confirmed") != "on":
+            error = "İlan vermek için hijyen rehberini okuyup onaylamalısın."
         elif "Satış" in exchange_modes and (price is None or price <= 0):
             error = "Satış seçeneği için geçerli bir fiyat girin."
 
