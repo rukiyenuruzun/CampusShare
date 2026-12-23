@@ -78,10 +78,12 @@ EXCHANGE_TYPES = ["Ödünç", "Takas", "Ücretsiz", "Satış"]
 NON_SALE_TYPES = ["Ödünç", "Takas", "Ücretsiz"]
 CONDITION_GRADES = ["Yeni gibi", "İyi", "Yıpranmış"]
 HANDOVER_POINTS = [
-    "Kütüphane Girişi",
-    "Mühendislik Fakültesi",
-    "Öğrenci Merkezi",
-    "Yurt Lobisi",
+    "Erkilet Kapısı",
+    "VakıfBank Kapısı",
+    "Çelik Bina",
+    "Ambar Bina",
+    "Fabrika Binası",
+    "Lab Binası",
 ]
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_LISTING_IMAGES = 5

@@ -13,15 +13,15 @@
       <div class="form-panel-heading"><span>01</span><div><h2>Ürün bilgileri</h2><p>İlanı anlaşılır ve karşılaştırılabilir hale getir.</p></div></div>
       <label class="photo-upload" data-photo-upload>
         <input type="file" name="images" accept="image/jpeg,image/png,image/webp" data-image-input required>
-        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>+ ile tek tek ekleyebilirsin · En fazla 5 fotoğraf · Her biri en fazla 4 MB</small></span>
+        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle <span class="required-mark">*</span></strong><small>+ ile tek tek ekleyebilirsin · En fazla 5 fotoğraf · Her biri en fazla 4 MB</small></span>
         <button class="photo-add-button" type="button" data-add-photo>+ Fotoğraf ekle</button>
         <div class="photo-preview-grid" data-image-previews hidden></div>
       </label>
       <div class="field-grid">
-        <label>İlan başlığı<input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
-        <label>Marka<input name="brand" required placeholder="Örn. Casio, IKEA, Mavi"></label>
+        <label>İlan başlığı <span class="required-mark">*</span><input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
+        <label>Marka <span class="required-mark">*</span><input name="brand" required placeholder="Örn. Casio, IKEA, Mavi"></label>
         <div class="category-picker" data-category-picker>
-          <span class="field-label">Kategoriler <small>Bir veya daha fazla seçebilirsin</small></span>
+          <span class="field-label">Kategoriler <span class="required-mark">*</span> <small>Bir veya daha fazla seçebilirsin</small></span>
           <input type="hidden" name="category" value="{{ categories[0] }}" data-primary-category>
           <div class="category-option-grid">
             {% for item in categories %}
@@ -29,12 +29,12 @@
             {% endfor %}
           </div>
         </div>
-        <label>Varsayılan teslim noktası<select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
+        <label>Varsayılan teslim noktası <span class="required-mark">*</span><select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
       </div>
       <input type="hidden" name="condition_grade" value="İyi">
       <input type="hidden" name="condition_answers_json" value="{}">
       <input type="hidden" name="passport_payload" value="{}">
-      <label>Açıklama<textarea name="description" rows="4" required placeholder="Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz."></textarea></label>
+      <label>Açıklama <span class="required-mark">*</span><textarea name="description" rows="4" required placeholder="Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz."></textarea></label>
     </section>
 
     <section class="form-panel survey-panel">
@@ -65,7 +65,7 @@
 
       <label class="checkbox-row confirm-row">
         <input type="checkbox" name="hygiene_confirmed" required>
-        <span><strong>Hijyen Onayı:</strong> <a href="{{ url_for('main.hygiene_guide') }}" target="_blank">Hijyen rehberini</a> okudum, ürünü temizledim ve paylaşılmaması gereken ürünler arasında olmadığını onaylıyorum.</span>
+        <span><strong>Hijyen Onayı <span class="required-mark">*</span>:</strong> <a href="{{ url_for('main.hygiene_guide') }}" target="_blank">Hijyen rehberini</a> okudum, ürünü temizledim ve paylaşılmaması gereken ürünler arasında olmadığını onaylıyorum.</span>
       </label>
 
       <div class="passport-live-preview" aria-live="polite">
@@ -102,7 +102,7 @@
 
     <section class="form-panel">
       <div class="form-panel-heading"><span>04</span><div><h2>ReUse Passport Lite</h2><p>Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.</p></div></div>
-      <label>Malzeme ve kullanım ömrü sonu önerisi<textarea name="material_tip" rows="3" required placeholder="Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz."></textarea></label>
+      <label>Malzeme ve kullanım ömrü sonu önerisi <span class="required-mark">*</span><textarea name="material_tip" rows="3" required placeholder="Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz."></textarea></label>
     </section>
 
     <div class="publish-bar">
