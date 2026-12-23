@@ -46,6 +46,43 @@ def remove_non_agu_listings():
     database.commit()
 
 
+DEMO_LISTING_TITLES = {
+    "hesap makinesi",
+    "bilimsel hesap makinesi",
+    "termodinamik ders kitabı",
+    "mini tost makinesi",
+    "çizim seti",
+}
+
+
+def remove_demo_listings():
+    if current_app.config.get("TESTING"):
+        return
+    if uses_firestore():
+        client = _firestore_client()
+        for document in client.collection("listings").stream():
+            data = document.to_dict() or {}
+            title = str(data.get("title", "")).strip().casefold()
+            if document.id in {"1", "2", "3", "4"} or title in DEMO_LISTING_TITLES:
+                document.reference.delete()
+        return
+
+    database = get_db()
+    placeholders = ",".join("?" for _ in DEMO_LISTING_TITLES)
+    listing_ids = [
+        row["id"] for row in database.execute(
+            f"SELECT id FROM listings WHERE lower(trim(title)) IN ({placeholders})",
+            tuple(DEMO_LISTING_TITLES),
+        ).fetchall()
+    ]
+    if listing_ids:
+        id_placeholders = ",".join("?" for _ in listing_ids)
+        for table in ("exchange_requests", "reviews", "listing_questions"):
+            database.execute(f"DELETE FROM {table} WHERE listing_id IN ({id_placeholders})", listing_ids)
+        database.execute(f"DELETE FROM listings WHERE id IN ({id_placeholders})", listing_ids)
+        database.commit()
+
+
 def _document_data(document):
     data = document.to_dict() or {}
     data["id"] = document.id
