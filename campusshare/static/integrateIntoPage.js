@@ -112,7 +112,7 @@ function initNewListingSurvey() {
   const surveyContainer = document.querySelector("[data-condition-survey]");
   if (!form || !surveyContainer) return;
 
-  const categorySelect = form.querySelector("select[name='category']");
+  const categorySelect = form.querySelector("[data-primary-category]") || form.querySelector("select[name='category']");
   const titleInput = form.querySelector("input[name='title']");
   const brandInput = form.querySelector("input[name='brand']");
   const imageInput = form.querySelector("[data-image-input]");
@@ -209,6 +209,14 @@ function initNewListingSurvey() {
   }
 
   categorySelect.addEventListener("change", renderForCurrentCategory);
+  document.addEventListener("campusshare:category-change", renderForCurrentCategory);
+  form.querySelectorAll("input[name='categories']").forEach((input) => {
+    input.addEventListener("change", () => {
+      const selected = form.querySelector("input[name='categories']:checked");
+      if (selected) categorySelect.value = selected.value;
+      renderForCurrentCategory();
+    });
+  });
   surveyContainer.addEventListener("change", updatePreview);
   [titleInput, brandInput, defectNotesInput].filter(Boolean).forEach((el) => {
     el.addEventListener("input", updatePreview);

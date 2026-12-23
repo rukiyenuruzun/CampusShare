@@ -12,14 +12,23 @@
     <section class="form-panel">
       <div class="form-panel-heading"><span>01</span><div><h2>Ürün bilgileri</h2><p>İlanı anlaşılır ve karşılaştırılabilir hale getir.</p></div></div>
       <label class="photo-upload" data-photo-upload>
-        <input type="file" name="images" accept="image/jpeg,image/png,image/webp" data-image-input multiple required>
-        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>1–5 fotoğraf · Her biri en fazla 4 MB</small></span>
+        <input type="file" name="images" accept="image/jpeg,image/png,image/webp" data-image-input required>
+        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle</strong><small>+ ile tek tek ekleyebilirsin · En fazla 5 fotoğraf · Her biri en fazla 4 MB</small></span>
+        <button class="photo-add-button" type="button" data-add-photo>+ Fotoğraf ekle</button>
         <div class="photo-preview-grid" data-image-previews hidden></div>
       </label>
       <div class="field-grid">
         <label>İlan başlığı<input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
         <label>Marka<input name="brand" required placeholder="Örn. Casio, IKEA, Mavi"></label>
-        <label>Kategori<select name="category" required>{% for item in categories %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
+        <div class="category-picker" data-category-picker>
+          <span class="field-label">Kategoriler <small>Bir veya daha fazla seçebilirsin</small></span>
+          <input type="hidden" name="category" value="{{ categories[0] }}" data-primary-category>
+          <div class="category-option-grid">
+            {% for item in categories %}
+            <label class="category-option"><input type="checkbox" name="categories" value="{{ item }}" {% if loop.first %}checked{% endif %}><span>{{ item }}</span></label>
+            {% endfor %}
+          </div>
+        </div>
         <label>Varsayılan teslim noktası<select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
       </div>
       <input type="hidden" name="condition_grade" value="İyi">

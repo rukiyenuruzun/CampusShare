@@ -24,6 +24,7 @@ CREATE TABLE listings (
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     category TEXT NOT NULL,
+    categories_json TEXT,
     exchange_type TEXT NOT NULL CHECK (exchange_type IN ('Ödünç', 'Takas', 'Ücretsiz')),
     condition_grade TEXT NOT NULL CHECK (condition_grade IN ('Yeni gibi', 'İyi', 'Yıpranmış')),
     reuse_count INTEGER NOT NULL DEFAULT 0,

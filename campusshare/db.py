@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import click
@@ -48,6 +49,7 @@ def ensure_database():
     listing_new_columns = {
         "image_filename": "TEXT",
         "image_url": "TEXT",
+        "categories_json": "TEXT",
         "price": "REAL",
         "currency": "TEXT NOT NULL DEFAULT 'TRY'",
         "reference_price": "REAL",
@@ -74,6 +76,31 @@ def ensure_database():
             database.execute(
                 f"ALTER TABLE listings ADD COLUMN {column_name} {column_type}"
             )
+
+    for row in database.execute("SELECT id, category, categories_json, title FROM listings").fetchall():
+        title = (row["title"] or "").casefold()
+        categories = [row["category"]]
+        if "redbull" in title or "red bull" in title:
+            categories = ["Mutfak"]
+        elif "koltuk" in title:
+            categories = ["Ev ve Yurt Eşyaları"]
+        elif any(term in title for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
+            categories = ["Akademik ve Teknik Malzemeler"]
+        elif "kitap" in title or row["category"] == "Kitap":
+            categories = ["Kitaplar", "Akademik ve Teknik Malzemeler"]
+        elif row["category"] == "Yurt Eşyası":
+            categories = ["Ev ve Yurt Eşyaları"]
+        else:
+            try:
+                existing_categories = json.loads(row["categories_json"] or "[]")
+                if isinstance(existing_categories, list) and existing_categories:
+                    categories = existing_categories
+            except json.JSONDecodeError:
+                pass
+        database.execute(
+            "UPDATE listings SET categories_json = ? WHERE id = ?",
+            (json.dumps(list(dict.fromkeys(categories)), ensure_ascii=False), row["id"]),
+        )
 
     database.execute(
         """
@@ -209,6 +236,21 @@ def ensure_database():
             ON messages (conversation_id, created_at);
         """
     )
+
+    non_agu_listing_ids = [
+        row["id"] for row in database.execute(
+            """
+            SELECT listings.id FROM listings
+            JOIN users ON users.id = listings.owner_id
+            WHERE lower(users.email) NOT LIKE '%@agu.edu.tr'
+            """
+        ).fetchall()
+    ]
+    if non_agu_listing_ids:
+        placeholders = ",".join("?" for _ in non_agu_listing_ids)
+        for table in ("exchange_requests", "reviews", "listing_questions"):
+            database.execute(f"DELETE FROM {table} WHERE listing_id IN ({placeholders})", non_agu_listing_ids)
+        database.execute(f"DELETE FROM listings WHERE id IN ({placeholders})", non_agu_listing_ids)
 
     review_count = database.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
     if review_count == 0:

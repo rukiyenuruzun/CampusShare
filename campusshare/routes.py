@@ -180,14 +180,16 @@ def index():
 @bp.get("/ilanlar")
 def listings():
     search = request.args.get("q", "").strip()
-    category = request.args.get("category", "").strip()
+    selected_categories = [value.strip() for value in request.args.getlist("category") if value.strip()]
+    category = selected_categories[0] if len(selected_categories) == 1 else ""
     exchange_type = request.args.get("exchange_type", "").strip()
     return render_template(
         "listings.html",
-        listings=find_listings(search, category, exchange_type),
+        listings=find_listings(search, selected_categories or category, exchange_type),
         categories=FILTER_CATEGORIES,
         exchange_types=EXCHANGE_TYPES,
         selected_category=category,
+        selected_categories=selected_categories,
         selected_exchange_type=exchange_type,
         search=search,
     )
@@ -212,6 +214,10 @@ def new_listing():
                 "defect_notes",
             )
         }
+        selected_categories = list(dict.fromkeys(request.form.getlist("categories")))
+        if not selected_categories and request.form.get("category"):
+            selected_categories = [request.form.get("category").strip()]
+        primary_category = selected_categories[0] if selected_categories else ""
         exchange_modes = list(dict.fromkeys(request.form.getlist("exchange_modes")))
         image_uploads = [
             upload for upload in request.files.getlist("images") if upload.filename
@@ -234,7 +240,7 @@ def new_listing():
             form["title"],
             form["brand"],
             form["description"],
-            form["category"],
+            primary_category,
             form["material_tip"],
             form["handover_point"],
         ]
@@ -252,7 +258,7 @@ def new_listing():
             error = "Lütfen zorunlu alanları doldurun."
         elif not prepared_images:
             error = "Durum değerlendirmesi için en az bir ürün fotoğrafı ekleyin."
-        elif form["category"] not in FILTER_CATEGORIES:
+        elif not selected_categories or any(category not in FILTER_CATEGORIES for category in selected_categories):
             error = "Geçerli bir kategori seçin."
         elif not exchange_modes or any(mode not in EXCHANGE_TYPES for mode in exchange_modes):
             error = "En az bir geçerli paylaşım seçeneği belirleyin."
@@ -263,14 +269,14 @@ def new_listing():
 
         if not error and "Satış" in exchange_modes:
             price_result = evaluate_price(
-                form["category"], price, allow_without_comparables=True
+                primary_category, price, allow_without_comparables=True
             )
             if price_result["blocked"]:
                 error = price_result["price_explanation"]
 
         condition_answers = {}
         if not error:
-            category_questions = get_category_questions(form["category"])
+            category_questions = get_category_questions(primary_category)
             for question in category_questions:
                 qid = question["id"]
                 answer = request.form.get(f"survey_{qid}", "").strip()
@@ -295,7 +301,8 @@ def new_listing():
             evaluation = evaluate_listing({
                 "title": form["title"],
                 "brand": form["brand"],
-                "category": form["category"],
+                "category": primary_category,
+                "categories": selected_categories,
                 "photos": [filename for _upload, filename in prepared_images],
                 "condition_answers": condition_answers,
                 "safety_declaration": safety_declaration,
@@ -390,7 +397,7 @@ def new_listing():
 
     return render_template(
         "new_listing.html",
-        categories=CATEGORIES,
+        categories=FILTER_CATEGORIES,
         exchange_types=EXCHANGE_TYPES,
         condition_grades=CONDITION_GRADES,
         handover_points=HANDOVER_POINTS,
@@ -646,11 +653,6 @@ def request_listing(listing_id):
         flash("Talebin kaydedildi ve ilan sahibine bildirim gönderildi.", "success")
 
     return redirect(url_for("main.listing_detail", listing_id=listing_id))
-
-
-@bp.get("/yol-haritasi")
-def roadmap():
-    return render_template("roadmap.html")
 
 
 @bp.get("/mesajlar")

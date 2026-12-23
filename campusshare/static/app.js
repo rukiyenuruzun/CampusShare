@@ -53,12 +53,15 @@ if (listingForm) {
   const pricePanel = listingForm.querySelector("[data-price-panel]");
   const priceInput = listingForm.querySelector("[data-price-input]");
   const priceLimitHint = listingForm.querySelector("[data-price-limit-hint]");
-  const categoryInput = listingForm.querySelector("select[name='category']");
+  const categoryInput = listingForm.querySelector("[data-primary-category]");
+  const categoryCheckboxes = [...listingForm.querySelectorAll("input[name='categories']")];
   const priceLimits = JSON.parse(pricePanel.dataset.priceLimits || "{}");
   const imageInput = listingForm.querySelector("[data-image-input]");
   const imagePreviews = listingForm.querySelector("[data-image-previews]");
   const imagePlaceholder = listingForm.querySelector("[data-image-placeholder]");
+  const addPhotoButton = listingForm.querySelector("[data-add-photo]");
   let previewObjectUrls = [];
+  let selectedFiles = [];
 
   function updatePricePanel() {
     const saleSelected = saleInput.checked;
@@ -79,6 +82,13 @@ if (listingForm) {
     priceLimitHint.textContent = `Bu kategoride izin verilen pilot fiyat aralığı ${limits.minimum.toLocaleString("tr-TR")}–${limits.maximum.toLocaleString("tr-TR")} TL.`;
   }
 
+  function syncPrimaryCategory() {
+    const selected = categoryCheckboxes.find((input) => input.checked);
+    if (selected) categoryInput.value = selected.value;
+    updatePriceLimits();
+    document.dispatchEvent(new Event("campusshare:category-change"));
+  }
+
   function updateSelectAllState() {
     selectAllInput.checked = nonSaleInputs.every((input) => input.checked);
     selectAllInput.indeterminate = !selectAllInput.checked && nonSaleInputs.some((input) => input.checked);
@@ -92,41 +102,61 @@ if (listingForm) {
   });
   nonSaleInputs.forEach((input) => input.addEventListener("change", updateSelectAllState));
   saleInput.addEventListener("change", updatePricePanel);
-  categoryInput.addEventListener("change", updatePriceLimits);
+  categoryCheckboxes.forEach((input) => input.addEventListener("change", syncPrimaryCategory));
+  addPhotoButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    imageInput.click();
+  });
   imageInput.addEventListener("change", () => {
-    const files = Array.from(imageInput.files);
+    const incomingFiles = Array.from(imageInput.files);
+    const mergedFiles = [...selectedFiles, ...incomingFiles].filter((file, index, files) =>
+      files.findIndex((item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified) === index
+    );
     previewObjectUrls.forEach((url) => URL.revokeObjectURL(url));
     previewObjectUrls = [];
     imagePreviews.replaceChildren();
-    if (!files.length) {
+    if (!mergedFiles.length) {
       imagePreviews.hidden = true;
       imagePlaceholder.hidden = false;
+      addPhotoButton.hidden = false;
       return;
     }
-    if (files.length > 5) {
+    if (mergedFiles.length > 5) {
       window.alert("En fazla 5 fotoğraf ekleyebilirsin.");
       imageInput.value = "";
-      imagePreviews.hidden = true;
-      imagePlaceholder.hidden = false;
       return;
     }
-    if (files.some((file) => file.size > 4 * 1024 * 1024)) {
+    if (mergedFiles.some((file) => file.size > 4 * 1024 * 1024)) {
       window.alert("Her fotoğraf en fazla 4 MB olabilir.");
       imageInput.value = "";
-      imagePreviews.hidden = true;
-      imagePlaceholder.hidden = false;
       return;
     }
-    files.forEach((file, index) => {
+    selectedFiles = mergedFiles;
+    const transfer = new DataTransfer();
+    selectedFiles.forEach((file, index) => {
+      transfer.items.add(file);
       const objectUrl = URL.createObjectURL(file);
       previewObjectUrls.push(objectUrl);
-      const image = document.createElement("img");
-      image.src = objectUrl;
-      image.alt = `Seçilen ürün fotoğrafı ${index + 1}`;
-      imagePreviews.append(image);
+      const preview = document.createElement("div");
+      preview.className = "photo-preview-item";
+      preview.innerHTML = `<img src="${objectUrl}" alt="Seçilen ürün fotoğrafı ${index + 1}"><button type="button" aria-label="Fotoğrafı kaldır">×</button>`;
+      preview.querySelector("button").addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        selectedFiles = selectedFiles.filter((_item, itemIndex) => itemIndex !== index);
+        const nextTransfer = new DataTransfer();
+        selectedFiles.forEach((file) => nextTransfer.items.add(file));
+        imageInput.files = nextTransfer.files;
+        selectedFiles = [];
+        imageInput.dispatchEvent(new Event("change"));
+      });
+      imagePreviews.append(preview);
     });
+    imageInput.files = transfer.files;
     imagePreviews.hidden = false;
     imagePlaceholder.hidden = true;
+    addPhotoButton.hidden = selectedFiles.length >= 5;
   });
   listingForm.addEventListener("submit", (event) => {
     if (!modeInputs.some((input) => input.checked)) {

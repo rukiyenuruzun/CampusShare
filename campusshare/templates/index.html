@@ -12,9 +12,9 @@
     </form>
     <div class="category-links" aria-label="Popüler kategoriler">
       <span>Popüler:</span>
-      <a href="{{ url_for('main.listings', category='Kitap') }}">Kitap</a>
+      <a href="{{ url_for('main.listings', category='Kitaplar') }}">Kitaplar</a>
       <a href="{{ url_for('main.listings', category='Elektronik') }}">Elektronik</a>
-      <a href="{{ url_for('main.listings', category='Yurt Eşyası') }}">Yurt eşyası</a>
+      <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}">Ev ve yurt eşyaları</a>
     </div>
   </div>
   <aside class="market-summary" aria-label="CampusShare özeti">
@@ -33,7 +33,7 @@
     {% for listing in featured %}
       <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
         <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-          {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy" data-lightbox-image tabindex="0">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy" data-lightbox-image tabindex="0">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+          {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
         </div>
         <div class="product-card-body">
           <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>

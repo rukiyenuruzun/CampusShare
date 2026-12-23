@@ -10,11 +10,11 @@
   <div class="catalog-layout">
     <aside class="catalog-filters">
       <form method="get">
-        <div class="filter-title"><strong>Filtreler</strong>{% if search or selected_category or selected_exchange_type %}<a href="{{ url_for('main.listings') }}">Temizle</a>{% endif %}</div>
+        <div class="filter-title"><strong>Filtreler</strong>{% if search or selected_categories or selected_exchange_type %}<a href="{{ url_for('main.listings') }}">Temizle</a>{% endif %}</div>
         <label>Arama<input type="search" name="q" value="{{ search }}" placeholder="Ürün adı"></label>
-        <label>Kategori
-          <select name="category"><option value="">Tüm kategoriler</option>{% for item in categories %}<option {% if item == selected_category %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-        </label>
+        <div class="filter-category-group"><span class="filter-label">Kategori <small>Bir veya daha fazla</small></span>
+          {% for item in categories %}<label class="filter-check"><input type="checkbox" name="category" value="{{ item }}" {% if item in selected_categories %}checked{% endif %}><span>{{ item }}</span></label>{% endfor %}
+        </div>
         <label>Paylaşım seçeneği
           <select name="exchange_type"><option value="">Tüm seçenekler</option>{% for item in exchange_types %}<option {% if item == selected_exchange_type %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
         </label>
@@ -28,7 +28,7 @@
         {% for listing in listings %}
           <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
             <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-              {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy" data-lightbox-image tabindex="0">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy" data-lightbox-image tabindex="0">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+              {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
             </div>
             <div class="product-card-body">
               <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>

@@ -16,6 +16,36 @@ def _firestore_client():
     return firestore_client()
 
 
+def remove_non_agu_listings():
+    if uses_firestore():
+        client = _firestore_client()
+        users = {
+            document.id: (document.to_dict() or {}).get("email", "").casefold()
+            for document in client.collection("users").stream()
+        }
+        for document in client.collection("listings").stream():
+            owner_id = str((document.to_dict() or {}).get("owner_id", ""))
+            if not users.get(owner_id, "").endswith("@agu.edu.tr"):
+                document.reference.delete()
+        return
+    database = get_db()
+    listing_ids = [
+        row["id"] for row in database.execute(
+            """
+            SELECT listings.id FROM listings
+            JOIN users ON users.id = listings.owner_id
+            WHERE lower(users.email) NOT LIKE '%@agu.edu.tr'
+            """
+        ).fetchall()
+    ]
+    if listing_ids:
+        placeholders = ",".join("?" for _ in listing_ids)
+        for table in ("exchange_requests", "reviews", "listing_questions"):
+            database.execute(f"DELETE FROM {table} WHERE listing_id IN ({placeholders})", listing_ids)
+        database.execute(f"DELETE FROM listings WHERE id IN ({placeholders})", listing_ids)
+    database.commit()
+
+
 def _document_data(document):
     data = document.to_dict() or {}
     data["id"] = document.id
@@ -39,9 +69,17 @@ def _firestore_listings():
     }
     for listing in listings:
         owner = users.get(str(listing.get("owner_id")), {})
+        categories = listing.get("categories") or listing.get("category") or []
+        listing["categories"] = _categories_for_listing(
+            listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
+        )
+        listing["owner_email"] = owner.get("email", "")
         listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
         listing["is_verified"] = owner.get("is_verified", False)
-    return listings
+    return [
+        listing for listing in listings
+        if listing.get("owner_email", "").casefold().endswith("@agu.edu.tr")
+    ]
 
 
 def featured_listings(limit=4):
@@ -56,6 +94,7 @@ def featured_listings(limit=4):
                (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
         FROM listings
         JOIN users ON users.id = listings.owner_id
+            AND lower(users.email) LIKE '%@agu.edu.tr'
         WHERE listings.status = 'Aktif'
         ORDER BY listings.created_at DESC, listings.id DESC
         LIMIT ?
@@ -71,7 +110,7 @@ def listing_stats():
         return {
             "listing_count": len(active),
             "reuse_count": sum(item.get("reuse_count", 0) for item in listings),
-            "category_count": len({item.get("category") for item in listings if item.get("category")}),
+            "category_count": len({category for item in listings for category in item.get("categories", [])}),
         }
 
     database = get_db()
@@ -83,12 +122,13 @@ def listing_stats():
             "SELECT COALESCE(SUM(reuse_count), 0) FROM listings"
         ).fetchone()[0],
         "category_count": database.execute(
-            "SELECT COUNT(DISTINCT category) FROM listings"
+            "SELECT COUNT(DISTINCT value) FROM listings, json_each(COALESCE(categories_json, json_array(category)))"
         ).fetchone()[0],
     }
 
 
 def find_listings(search="", category="", exchange_type=""):
+    categories = [category] if isinstance(category, str) and category else list(category or [])
     if uses_firestore():
         search_lower = search.casefold()
         results = []
@@ -99,7 +139,8 @@ def find_listings(search="", category="", exchange_type=""):
                 continue
             if search_lower and search_lower not in haystack:
                 continue
-            if category and listing.get("category") != category:
+            listing_categories = listing.get("categories") or [listing.get("category")]
+            if categories and not set(categories).intersection(listing_categories):
                 continue
             if exchange_type and exchange_type not in modes:
                 continue
@@ -112,20 +153,62 @@ def find_listings(search="", category="", exchange_type=""):
                (SELECT GROUP_CONCAT(mode, '|') FROM listing_modes WHERE listing_id = listings.id) AS exchange_modes
         FROM listings
         JOIN users ON users.id = listings.owner_id
+            AND lower(users.email) LIKE '%@agu.edu.tr'
         WHERE listings.status = 'Aktif'
     """
     parameters = []
     if search:
         query += " AND (listings.title LIKE ? OR listings.description LIKE ?)"
         parameters.extend([f"%{search}%", f"%{search}%"])
-    if category:
-        query += " AND listings.category = ?"
-        parameters.append(category)
+    if categories:
+        category_conditions = " OR ".join(
+            "EXISTS (SELECT 1 FROM json_each(COALESCE(listings.categories_json, json_array(listings.category))) WHERE value = ?)"
+            for _category in categories
+        )
+        query += f" AND ({category_conditions})"
+        parameters.extend(categories)
     if exchange_type:
         query += " AND EXISTS (SELECT 1 FROM listing_modes WHERE listing_modes.listing_id = listings.id AND listing_modes.mode = ?)"
         parameters.append(exchange_type)
     query += " ORDER BY listings.created_at DESC, listings.id DESC"
-    return get_db().execute(query, parameters).fetchall()
+    return _with_categories(get_db().execute(query, parameters).fetchall())
+
+
+def _categories_for_listing(category, categories_json=None, title=""):
+    try:
+        categories = json.loads(categories_json or "[]")
+    except (TypeError, json.JSONDecodeError):
+        categories = []
+    if not isinstance(categories, list) or not categories:
+        categories = [category]
+    title_lower = (title or "").casefold()
+    if "redbull" in title_lower or "red bull" in title_lower:
+        categories = ["Mutfak"]
+    elif "koltuk" in title_lower:
+        categories = ["Ev ve Yurt Eşyaları"]
+    elif any(term in title_lower for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
+        categories = ["Akademik ve Teknik Malzemeler"]
+    elif "kitap" in title_lower or category == "Kitap":
+        categories = ["Kitaplar", "Akademik ve Teknik Malzemeler"]
+    elif category == "Yurt Eşyası":
+        categories = ["Ev ve Yurt Eşyaları"]
+    return list(dict.fromkeys(categories))
+
+
+def _listing_categories(data):
+    categories = data.get("categories") or [data.get("category")]
+    return list(dict.fromkeys(category for category in categories if category))
+
+
+def _with_categories(rows):
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["categories"] = _categories_for_listing(
+            item.get("category"), item.get("categories_json"), item.get("title")
+        )
+        items.append(item)
+    return items
 
 
 def create_listing(data):
@@ -144,7 +227,7 @@ def create_listing(data):
     cursor = database.execute(
         """
         INSERT INTO listings
-            (owner_id, title, description, category, exchange_type,
+            (owner_id, title, description, category, categories_json, exchange_type,
              condition_grade, material_tip, handover_point, image_filename, image_url,
              price, currency, reference_price, price_ceiling, price_status,
              price_explanation, price_governance_explanation, price_reason_code,
@@ -152,10 +235,11 @@ def create_listing(data):
              listing_safety, publication_status, reason_codes_json, defect_notes,
              exchange_verification, disputed_count, dispute_history_json, dispute_notes,
              status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             data["owner_id"], data["title"], data["description"], data["category"],
+            json.dumps(_listing_categories(data), ensure_ascii=False),
             data["exchange_type"], data["condition_grade"], data["material_tip"],
             data["handover_point"], data.get("image_filename"), data.get("image_url"),
             data.get("price"), data.get("reference_price"), data.get("price_ceiling"),
@@ -202,6 +286,10 @@ def get_listing(listing_id):
             return None
         listing = _document_data(document)
         owner = get_user(listing.get("owner_id")) or {}
+        categories = listing.get("categories") or listing.get("category") or []
+        listing["categories"] = _categories_for_listing(
+            listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
+        )
         listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
         listing["is_verified"] = owner.get("is_verified", False)
         if not listing.get("images") and (listing.get("image_url") or listing.get("image_filename")):
@@ -225,6 +313,9 @@ def get_listing(listing_id):
     if row is None:
         return None
     listing = dict(row)
+    listing["categories"] = _categories_for_listing(
+        listing.get("category"), listing.get("categories_json"), listing.get("title")
+    )
     images = database.execute(
         """
         SELECT image_filename AS filename, image_url AS url
@@ -610,13 +701,13 @@ def user_notifications(user_id, limit=12):
         ]
         items.sort(key=_timestamp_value, reverse=True)
         return items[:limit]
-    return get_db().execute(
+    return _with_categories(get_db().execute(
         """
         SELECT * FROM notifications WHERE user_id = ?
         ORDER BY created_at DESC, id DESC LIMIT ?
         """,
         (user_id, limit),
-    ).fetchall()
+    ).fetchall())
 
 
 def mark_notification_read(notification_id, user_id):

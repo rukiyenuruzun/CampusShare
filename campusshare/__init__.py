@@ -6,7 +6,7 @@ from flask import Flask
 from . import db
 from .auth import bp as auth_bp
 from .routes import bp
-from .repository import seed_firestore
+from .repository import remove_non_agu_listings, seed_firestore
 
 
 def create_app(test_config=None):
@@ -44,7 +44,9 @@ def create_app(test_config=None):
     with app.app_context():
         if app.config["DATA_BACKEND"] == "firestore":
             seed_firestore()
+            remove_non_agu_listings()
         else:
             db.ensure_database()
+            remove_non_agu_listings()
 
     return app
