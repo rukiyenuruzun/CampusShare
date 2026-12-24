@@ -45,6 +45,17 @@
   </section>
   {% endif %}
 
+  {% if inactive_listings %}
+  <section class="account-listings">
+    <div class="plain-section-heading"><div><h2>{{ _('Yayında olmayan ilanların') }}</h2><p>{{ _('Bu bölümü yalnızca sen görürsün') }}</p></div></div>
+    <ul class="inactive-list">
+      {% for listing in inactive_listings %}
+      <li><a href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">{{ listing.title }}</a><span>{{ listing.status|translate }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="account-content">
     <div class="account-reviews">
       <div class="plain-section-heading"><div><h2>{{ _('Değerlendirmeler') }}</h2><p>{{ _('Ürün ve teslim deneyimleri') }}</p></div></div>
@@ -64,7 +75,7 @@
       <p>{{ _('Yorum silinemez; satıcı yalnızca cevap verebilir.') }}</p>
       {% if current_user and current_user.id|string != user.id|string %}
       <form method="post" action="{{ url_for('main.add_review', user_id=user.id) }}" class="stacked-form">
-        <label>{{ _('İlgili ürün') }}<select name="listing_id"><option value="">{{ _('Genel profil deneyimi') }}</option>{% for listing in listings %}<option value="{{ listing.id }}">{{ listing.title }}</option>{% endfor %}</select></label>
+        <label>{{ _('İlgili ürün') }}<select name="listing_id"><option value="">{{ _('Genel profil deneyimi') }}</option>{% for listing in reviewable_listings %}<option value="{{ listing.id }}">{{ listing.title }}</option>{% endfor %}</select></label>
         <label>{{ _('Puan') }}<select name="rating" required><option value="5">{{ _('5 - Çok iyi') }}</option><option value="4">{{ _('4 - İyi') }}</option><option value="3">{{ _('3 - Orta') }}</option><option value="2">{{ _('2 - Kötü') }}</option><option value="1">{{ _('1 - Çok kötü') }}</option></select></label>
         <label>{{ _('Yorumun') }}<textarea name="comment" rows="4" required></textarea></label>
         <button class="catalog-filter-button" type="submit">{{ _('Değerlendirmeyi yayınla') }}</button>

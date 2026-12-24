@@ -30,6 +30,7 @@ from .passport import (
 )
 from .price_governance import evaluate_price, public_price_limits
 from .repository import (
+    CATEGORY_ALIASES,
     add_conversation_message,
     add_listing_question,
     add_user_review,
@@ -55,6 +56,7 @@ from .repository import (
     mark_notification_read,
     record_listing_buyer_feedback,
     reply_user_review,
+    update_listing,
     update_offer_status,
 )
 
@@ -69,7 +71,7 @@ CATEGORIES = [
     "Ev ve Yurt Eşyaları",
     "Hobi ve Eğlence",
 ]
-LEGACY_CATEGORIES = ["Kitap", "Mutfak", "Kırtasiye", "Yurt Eşyası"]
+LEGACY_CATEGORIES = ["Mutfak", "Kırtasiye"]
 FILTER_CATEGORIES = CATEGORIES + [c for c in LEGACY_CATEGORIES if c not in CATEGORIES]
 EXCHANGE_TYPES = ["Ödünç", "Takas", "Ücretsiz", "Satış"]
 NON_SALE_TYPES = ["Ödünç", "Takas", "Ücretsiz"]
@@ -84,6 +86,10 @@ HANDOVER_POINTS = [
 ]
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_LISTING_IMAGES = 5
+STATUS_ACTIVE = "Aktif"
+STATUS_REVIEW = "İncelemede"
+STATUS_COMPLETED = "Tamamlandı"
+STATUS_DELETED = "Silindi"
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
@@ -179,7 +185,10 @@ def index():
 @bp.get("/ilanlar")
 def listings():
     search = request.args.get("q", "").strip()
-    selected_categories = [value.strip() for value in request.args.getlist("category") if value.strip()]
+    selected_categories = list(dict.fromkeys(
+        CATEGORY_ALIASES.get(value.strip(), value.strip())
+        for value in request.args.getlist("category") if value.strip()
+    ))
     category = selected_categories[0] if len(selected_categories) == 1 else ""
     exchange_type = request.args.get("exchange_type", "").strip()
     return render_template(
@@ -197,6 +206,7 @@ def listings():
 @bp.route("/ilan/yeni", methods=("GET", "POST"))
 @login_required
 def new_listing():
+    draft = None
     if request.method == "POST":
         form = {
             key: request.form.get(key, "").strip()
@@ -339,7 +349,8 @@ def new_listing():
                     "title": form["title"],
                     "brand": form["brand"] or None,
                     "description": form["description"],
-                    "category": form["category"],
+                    "category": primary_category,
+                    "categories": selected_categories,
                     "exchange_type": legacy_mode,
                     "exchange_modes": exchange_modes,
                     "condition_grade": legacy_condition,
@@ -403,8 +414,28 @@ def new_listing():
                     )
                 return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
+        # Buraya gelindiyse hata vardır: yazılanlar forma geri konur.
+        flash(_("Yazdıkların korundu. Fotoğrafları yeniden eklemen gerekiyor."), "info")
+        draft = {
+            **{key: request.form.get(key, "") for key in form},
+            "category": primary_category,
+            "categories": selected_categories,
+            "exchange_modes": exchange_modes,
+            "answers": {
+                key.removeprefix("survey_"): value
+                for key, value in request.form.items() if key.startswith("survey_")
+            },
+            "checked": [
+                key for key in (
+                    "safety_prohibited", "safety_hazard",
+                    "seller_confirmed", "hygiene_confirmed",
+                ) if request.form.get(key) == "on"
+            ],
+        }
+
     return render_template(
         "new_listing.html",
+        draft=draft,
         categories=FILTER_CATEGORIES,
         exchange_types=EXCHANGE_TYPES,
         condition_grades=CONDITION_GRADES,
@@ -416,7 +447,7 @@ def new_listing():
 @bp.get("/ilan/<listing_id>")
 def listing_detail(listing_id):
     listing = get_listing(listing_id)
-    if listing is None:
+    if listing is None or listing["status"] == STATUS_DELETED:
         abort(404)
     listing_dict = dict(listing)
     raw_answers = listing_dict.get("condition_answers_json") or listing_dict.get("condition_answers")
@@ -458,6 +489,121 @@ def listing_detail(listing_id):
     )
 
 
+def get_own_listing(listing_id):
+    listing = get_listing(listing_id)
+    if listing is None or listing["status"] == STATUS_DELETED:
+        abort(404)
+    if str(listing["owner_id"]) != str(g.user["id"]):
+        abort(403)
+    return listing
+
+
+@bp.route("/ilan/<listing_id>/duzenle", methods=("GET", "POST"))
+@login_required
+def edit_listing(listing_id):
+    listing = get_own_listing(listing_id)
+    fields = (
+        "title", "brand", "description", "material_tip", "handover_point",
+        "defect_notes", "price", "price_explanation",
+    )
+    if request.method == "POST":
+        form = {key: request.form.get(key, "").strip() for key in fields}
+        form["exchange_modes"] = list(dict.fromkeys(request.form.getlist("exchange_modes")))
+        for_sale = "Satış" in form["exchange_modes"]
+        # Eski ilanlardaki, artık listede olmayan teslim noktası korunabilir.
+        valid_points = {*HANDOVER_POINTS, listing["handover_point"]}
+        error = None
+        price = None
+        price_result = None
+        if not all(form[key] for key in ("title", "brand", "description", "material_tip")):
+            error = _("Lütfen zorunlu alanları doldurun.")
+        elif form["handover_point"] not in valid_points:
+            error = _("Geçerli bir teslim noktası seçin.")
+        elif not form["exchange_modes"] or any(
+            mode not in EXCHANGE_TYPES for mode in form["exchange_modes"]
+        ):
+            error = _("En az bir geçerli paylaşım seçeneği belirleyin.")
+        elif for_sale:
+            try:
+                price = float(form["price"].replace(",", "."))
+            except ValueError:
+                price = 0
+            price_result = evaluate_price(
+                listing["category"], price, allow_without_comparables=True
+            )
+            if price_result["blocked"]:
+                error = translate_system(price_result["price_explanation"])
+
+        if error:
+            flash(error, "error")
+        else:
+            changes = {
+                **{key: form[key] for key in fields if key not in ("price", "price_explanation")},
+                "exchange_modes": form["exchange_modes"],
+                "exchange_type": next(
+                    (mode for mode in form["exchange_modes"] if mode in NON_SALE_TYPES),
+                    "Ücretsiz",
+                ),
+                "price": price,
+                "price_explanation": (form["price_explanation"] or None) if for_sale else None,
+                "price_status": price_result["price_status"] if for_sale else "Fiyat yok",
+                "price_governance_explanation": (
+                    price_result["price_explanation"] if for_sale else None
+                ),
+                "price_reason_code": price_result["reason_code"] if for_sale else None,
+                "reference_price": price_result["reference_price"] if for_sale else None,
+                "price_ceiling": price_result["price_ceiling"] if for_sale else None,
+            }
+            # Düzenleme bekleyen bir ilanı yayına almaz; yalnızca incelemeye düşürebilir.
+            if (
+                for_sale
+                and listing["status"] == STATUS_ACTIVE
+                and price_result["listing_status"] != STATUS_ACTIVE
+            ):
+                changes["status"] = price_result["listing_status"]
+            update_listing(listing_id, changes)
+            flash(_("İlanın güncellendi."), "success")
+            return redirect(url_for("main.listing_detail", listing_id=listing_id))
+    else:
+        form = {key: dict(listing).get(key) or "" for key in fields}
+        form["exchange_modes"] = listing["exchange_modes"].split("|")
+
+    return render_template(
+        "edit_listing.html",
+        listing=listing,
+        form=form,
+        exchange_types=EXCHANGE_TYPES,
+        handover_points=list(dict.fromkeys([*HANDOVER_POINTS, listing["handover_point"]])),
+        price_limit=public_price_limits().get(listing["category"]),
+    )
+
+
+@bp.post("/ilan/<listing_id>/durum")
+@login_required
+def change_listing_status(listing_id):
+    listing = get_own_listing(listing_id)
+    action = request.form.get("action")
+    if action == "complete" and listing["status"] == STATUS_ACTIVE:
+        update_listing(listing_id, {"status": STATUS_COMPLETED})
+        flash(_("İlan kapatıldı. İstersen yeniden yayınlayabilirsin."), "success")
+    elif action == "reopen" and listing["status"] == STATUS_COMPLETED:
+        update_listing(listing_id, {"status": STATUS_ACTIVE})
+        flash(_("İlan yeniden yayında."), "success")
+    else:
+        abort(400)
+    return redirect(url_for("main.listing_detail", listing_id=listing_id))
+
+
+@bp.post("/ilan/<listing_id>/sil")
+@login_required
+def delete_listing(listing_id):
+    get_own_listing(listing_id)
+    # Kayıt gizlenir: karşı tarafın mesajları, yorumlar ve itiraz sayısı kaybolmaz.
+    update_listing(listing_id, {"status": STATUS_DELETED})
+    flash(_("İlanın silindi."), "success")
+    return redirect(url_for("main.profile", user_id=g.user["id"]))
+
+
 @bp.post("/ilan/<listing_id>/soru")
 @login_required
 def ask_listing_question(listing_id):
@@ -491,7 +637,7 @@ def answer_question(question_id):
     if question is None:
         abort(404)
     listing = get_listing(question["listing_id"])
-    if listing is None:
+    if listing is None or listing["status"] == STATUS_DELETED:
         abort(404)
     if str(listing["owner_id"]) != str(g.user["id"]):
         abort(403)
@@ -543,10 +689,19 @@ def profile(user_id):
     user, user_listings, reviews, review_stats = profile_data(user_id)
     if user is None:
         abort(404)
+    visible = [item for item in user_listings if item["status"] != STATUS_DELETED]
+    is_owner = g.user is not None and str(g.user["id"]) == str(user_id)
     return render_template(
         "profile.html",
         user=user,
-        listings=user_listings,
+        listings=[item for item in visible if item["status"] == STATUS_ACTIVE],
+        # Yayında olmayan ilanları yalnızca sahibi görür.
+        inactive_listings=(
+            [item for item in visible if item["status"] != STATUS_ACTIVE] if is_owner else []
+        ),
+        reviewable_listings=[
+            item for item in visible if item["status"] in (STATUS_ACTIVE, STATUS_COMPLETED)
+        ],
         reviews=reviews,
         stats=review_stats,
     )
@@ -569,7 +724,11 @@ def add_review(user_id):
     valid_listing = None
     if listing_id:
         selected_listing = get_listing(listing_id)
-        if selected_listing and str(selected_listing["owner_id"]) == str(user_id):
+        if (
+            selected_listing
+            and str(selected_listing["owner_id"]) == str(user_id)
+            and selected_listing["status"] in (STATUS_ACTIVE, STATUS_COMPLETED)
+        ):
             valid_listing = selected_listing
 
     if str(g.user["id"]) == str(user_id):

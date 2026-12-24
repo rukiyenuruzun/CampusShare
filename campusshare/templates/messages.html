@@ -19,7 +19,7 @@
     {% if active_conversation %}
     <header class="message-room-head">
       <div><p class="eyebrow">{{ active_conversation.listing_title }}</p><h2>{% if current_user.id|string == active_conversation.seller_id|string %}{{ active_conversation.buyer_name }}{% else %}{{ active_conversation.seller_name }}{% endif %}</h2></div>
-      <a class="button secondary" href="{{ url_for('main.listing_detail', listing_id=active_conversation.listing_id) }}">{{ _('İlana git') }}</a>
+      {% if active_conversation.listing_status == 'Silindi' %}<span class="listing-removed">{{ _('İlan silindi') }}</span>{% elif active_conversation.listing_status %}<a class="button secondary" href="{{ url_for('main.listing_detail', listing_id=active_conversation.listing_id) }}">{{ _('İlana git') }}</a>{% endif %}
     </header>
     <div class="message-stream">
       {% for item in conversation_messages %}
@@ -46,7 +46,7 @@
         <textarea name="body" rows="2" maxlength="1000" required placeholder="{{ _('Mesajını yaz...') }}"></textarea>
         <button class="button primary" type="submit">{{ _('Gönder') }}</button>
       </form>
-      {% if current_user.id|string != active_conversation.seller_id|string and 'Satış' in active_conversation.exchange_modes.split('|') and active_conversation.listing_price %}
+      {% if active_conversation.listing_status == 'Aktif' and current_user.id|string != active_conversation.seller_id|string and 'Satış' in active_conversation.exchange_modes.split('|') and active_conversation.listing_price %}
       <details class="inline-offer">
         <summary>{{ _('Yeni fiyat teklifi ver') }}</summary>
         <form method="post" action="{{ url_for('main.make_offer', listing_id=active_conversation.listing_id) }}" class="offer-compose">

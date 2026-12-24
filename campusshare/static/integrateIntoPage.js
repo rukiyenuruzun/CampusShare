@@ -247,6 +247,13 @@ function initNewListingSurvey() {
   });
 
   renderForCurrentCategory();
+
+  // Form hatayla geri döndüyse önceki anket yanıtları yeniden işaretlenir.
+  const savedAnswers = JSON.parse(surveyContainer.dataset.answers || "{}");
+  surveyContainer.querySelectorAll("input[type='radio']").forEach((input) => {
+    if (savedAnswers[input.dataset.questionId] === input.value) input.checked = true;
+  });
+  updatePreview();
 }
 
 function initProfileDisputeSummaries() {

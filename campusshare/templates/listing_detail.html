@@ -104,7 +104,7 @@
       <summary>{{ _('Yeni fiyat teklifi ver') }}</summary>
       <form method="post" action="{{ url_for('main.make_offer', listing_id=listing.id) }}" class="stacked-form">
         <label>{{ _('Teklifin (TL)') }}<input type="number" name="amount" min="{{ offer_price_limit.minimum if offer_price_limit else 1 }}" {% if offer_price_limit %}max="{{ offer_price_limit.maximum }}"{% endif %} step="0.01" required placeholder="{{ _('Örn. {n}', n=(listing.price * 0.9)|round|int) }}"></label>
-        <label>{{ _('Not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span><textarea name="note" rows="2" maxlength="500" placeholder="{{ _('Teklifine kısa bir not ekle.') }}"></textarea></label>
+        <label><span class="label-text">{{ _('Not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span><textarea name="note" rows="2" maxlength="500" placeholder="{{ _('Teklifine kısa bir not ekle.') }}"></textarea></label>
         <button class="button primary full" type="submit">{{ _('Teklifi gönder') }}</button>
       </form>
     </details>
@@ -113,6 +113,23 @@
     <a class="button primary full" href="{{ url_for('auth.login', next=request.path) }}">{{ _('Talep etmek için giriş yap') }}</a>
     {% else %}
     <span class="owner-listing-note">{{ _('Bu ilan sana ait') }}</span>
+    {% endif %}
+    {% if current_user and current_user.id|string == listing.owner_id|string %}
+    <div class="owner-actions">
+      <a class="button secondary full" href="{{ url_for('main.edit_listing', listing_id=listing.id) }}">{{ _('İlanı düzenle') }}</a>
+      {% if listing.status in ('Aktif', 'Tamamlandı') %}
+      <form method="post" action="{{ url_for('main.change_listing_status', listing_id=listing.id) }}">
+        {% if listing.status == 'Aktif' %}
+        <button class="button secondary full" type="submit" name="action" value="complete">{{ _('Ürünü verdim, ilanı kapat') }}</button>
+        {% else %}
+        <button class="button secondary full" type="submit" name="action" value="reopen">{{ _('Yeniden yayınla') }}</button>
+        {% endif %}
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('main.delete_listing', listing_id=listing.id) }}" data-confirm="{{ _('Bu ilan silinsin mi? Bu işlem geri alınamaz.') }}">
+        <button class="button full danger-button" type="submit">{{ _('İlanı sil') }}</button>
+      </form>
+    </div>
     {% endif %}
     <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>{{ _('AGÜ e-postasıyla güvenli talep') }}</strong><br>{{ _('Telefon numarası veya yurt oda bilgisi gerekmez.') }}</p></div>
   </aside>
@@ -203,7 +220,7 @@
           <option value="Dönem sonuna kadar">{{ _('Dönem sonuna kadar') }}</option>
         </select>
       </label>
-      <label>{{ _('Kısa not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span>
+      <label><span class="label-text">{{ _('Kısa not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span>
         <textarea name="note" rows="3" placeholder="{{ _('Örn. Bir ders projesi için ihtiyacım var.') }}"></textarea>
       </label>
       <div class="quick-notes" data-quick-notes>

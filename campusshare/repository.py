@@ -47,6 +47,13 @@ def remove_non_agu_listings():
     database.commit()
 
 
+EDITABLE_COLUMNS = {
+    "title", "brand", "description", "exchange_type", "material_tip",
+    "handover_point", "defect_notes", "price", "price_explanation", "price_status",
+    "price_governance_explanation", "price_reason_code", "reference_price",
+    "price_ceiling", "status",
+}
+
 DEMO_LISTING_TITLES = {
     "hesap makinesi",
     "bilimsel hesap makinesi",
@@ -212,25 +219,33 @@ def find_listings(search="", category="", exchange_type=""):
     return _with_categories(get_db().execute(query, parameters).fetchall())
 
 
+# Eski ilanlarda kullanılan kategori adları güncel karşılıklarıyla gösterilir.
+CATEGORY_ALIASES = {"Kitap": "Kitaplar", "Yurt Eşyası": "Ev ve Yurt Eşyaları"}
+
+
+def guess_legacy_categories(category, title=""):
+    """Kategori listesi hiç kaydedilmemiş eski ilanlar için tahmin yapar."""
+    title_lower = (title or "").casefold()
+    if "redbull" in title_lower or "red bull" in title_lower:
+        return ["Mutfak"]
+    if "koltuk" in title_lower:
+        return ["Ev ve Yurt Eşyaları"]
+    if any(term in title_lower for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
+        return ["Akademik ve Teknik Malzemeler"]
+    if category == "Kitap" or ("kitap" in title_lower and "kitaplık" not in title_lower):
+        return ["Kitaplar", "Akademik ve Teknik Malzemeler"]
+    return [CATEGORY_ALIASES.get(category, category)]
+
+
 def _categories_for_listing(category, categories_json=None, title=""):
     try:
         categories = json.loads(categories_json or "[]")
     except (TypeError, json.JSONDecodeError):
         categories = []
     if not isinstance(categories, list) or not categories:
-        categories = [category]
-    title_lower = (title or "").casefold()
-    if "redbull" in title_lower or "red bull" in title_lower:
-        categories = ["Mutfak"]
-    elif "koltuk" in title_lower:
-        categories = ["Ev ve Yurt Eşyaları"]
-    elif any(term in title_lower for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
-        categories = ["Akademik ve Teknik Malzemeler"]
-    elif "kitap" in title_lower or category == "Kitap":
-        categories = ["Kitaplar", "Akademik ve Teknik Malzemeler"]
-    elif category == "Yurt Eşyası":
-        categories = ["Ev ve Yurt Eşyaları"]
-    return list(dict.fromkeys(categories))
+        return guess_legacy_categories(category, title)
+    # Satıcının seçtiği kategoriler başlığa bakılarak değiştirilmez.
+    return list(dict.fromkeys(CATEGORY_ALIASES.get(item, item) for item in categories))
 
 
 def _listing_categories(data):
@@ -368,6 +383,33 @@ def get_listing(listing_id):
             "filename": listing.get("image_filename"),
         }]
     return listing
+
+
+def update_listing(listing_id, changes):
+    """İlanın verilen alanlarını günceller (düzenleme ve durum değişikliği)."""
+    if uses_firestore():
+        _firestore_client().collection("listings").document(str(listing_id)).update(changes)
+        return
+
+    columns = dict(changes)
+    modes = columns.pop("exchange_modes", None)
+    unknown = set(columns) - EDITABLE_COLUMNS
+    if unknown:
+        raise ValueError(f"Güncellenemeyen alanlar: {sorted(unknown)}")
+    database = get_db()
+    if columns:
+        assignments = ", ".join(f"{name} = ?" for name in columns)
+        database.execute(
+            f"UPDATE listings SET {assignments} WHERE id = ?",
+            (*columns.values(), listing_id),
+        )
+    if modes is not None:
+        database.execute("DELETE FROM listing_modes WHERE listing_id = ?", (listing_id,))
+        database.executemany(
+            "INSERT INTO listing_modes (listing_id, mode) VALUES (?, ?)",
+            [(listing_id, mode) for mode in modes],
+        )
+    database.commit()
 
 
 def get_user(user_id):
@@ -835,6 +877,7 @@ def _enrich_conversation(conversation):
     item.update({
         "listing_title": listing.get("title", _("İlan")),
         "listing_price": listing.get("price"),
+        "listing_status": listing.get("status"),
         "listing_category": listing.get("category"),
         "exchange_modes": listing.get("exchange_modes", ""),
         "buyer_name": buyer.get("display_name", _("Kullanıcı")),

@@ -220,3 +220,23 @@ if (imageLightbox) {
     if (event.target === imageLightbox) closeImageLightbox();
   });
 }
+
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
+const editForm = document.querySelector("[data-edit-form]");
+
+if (editForm) {
+  const saleMode = editForm.querySelector("input[value='Satış']");
+  const editPrice = editForm.querySelector("[data-edit-price]");
+  const updateEditPrice = () => {
+    editPrice.hidden = !saleMode.checked;
+    editPrice.querySelectorAll("input").forEach((input) => { input.disabled = !saleMode.checked; });
+    editForm.elements.price.required = saleMode.checked;
+  };
+  saleMode.addEventListener("change", updateEditPrice);
+  updateEditPrice();
+}

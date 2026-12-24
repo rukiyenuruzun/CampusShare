@@ -77,29 +77,22 @@ def ensure_database():
                 f"ALTER TABLE listings ADD COLUMN {column_name} {column_type}"
             )
 
-    for row in database.execute("SELECT id, category, categories_json, title FROM listings").fetchall():
-        title = (row["title"] or "").casefold()
-        categories = [row["category"]]
-        if "redbull" in title or "red bull" in title:
-            categories = ["Mutfak"]
-        elif "koltuk" in title:
-            categories = ["Ev ve Yurt Eşyaları"]
-        elif any(term in title for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
-            categories = ["Akademik ve Teknik Malzemeler"]
-        elif "kitap" in title or row["category"] == "Kitap":
-            categories = ["Kitaplar", "Akademik ve Teknik Malzemeler"]
-        elif row["category"] == "Yurt Eşyası":
-            categories = ["Ev ve Yurt Eşyaları"]
-        else:
-            try:
-                existing_categories = json.loads(row["categories_json"] or "[]")
-                if isinstance(existing_categories, list) and existing_categories:
-                    categories = existing_categories
-            except json.JSONDecodeError:
-                pass
+    from .repository import guess_legacy_categories
+
+    # Yalnızca kategori listesi olmayan eski ilanlar doldurulur.
+    for row in database.execute(
+        "SELECT id, category, title FROM listings"
+        " WHERE categories_json IS NULL OR categories_json IN ('', '[]')"
+    ).fetchall():
         database.execute(
             "UPDATE listings SET categories_json = ? WHERE id = ?",
-            (json.dumps(list(dict.fromkeys(categories)), ensure_ascii=False), row["id"]),
+            (
+                json.dumps(
+                    guess_legacy_categories(row["category"], row["title"]),
+                    ensure_ascii=False,
+                ),
+                row["id"],
+            ),
         )
 
     database.execute(
