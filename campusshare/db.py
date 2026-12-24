@@ -253,7 +253,8 @@ def ensure_database():
         database.execute(f"DELETE FROM listings WHERE id IN ({placeholders})", non_agu_listing_ids)
 
     review_count = database.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
-    if review_count == 0:
+    listing_count = database.execute("SELECT COUNT(*) FROM listings").fetchone()[0]
+    if review_count == 0 and listing_count > 0:
         database.executemany(
             """
             INSERT INTO reviews

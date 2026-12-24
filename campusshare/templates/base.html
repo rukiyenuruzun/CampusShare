@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="AGÜ öğrencileri için kampüs içi paylaşım platformu">
   <title>{% block title %}CampusShare{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='ui-review-1') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
@@ -14,28 +14,43 @@
   <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="brand-mark">C</span>
-      <span>CampusShare</span>
-    </a>
-    <nav aria-label="Ana menü">
-      <a href="{{ url_for('main.listings') }}">İlanlar</a>
-      <a href="{{ url_for('main.new_listing') }}">İlan ver</a>
-      <a href="{{ url_for('main.hygiene_guide') }}">Hijyen rehberi</a>
-      {% if current_user %}
-      <a href="{{ url_for('main.messages') }}">Mesajlar</a>
-      <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
-      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">Çıkış</button></form>
-      {% else %}
-      <a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>
-      {% endif %}
-    </nav>
-    {% if current_user %}
-      {% include "_favorites.html" %}
-      {% include "_notifications.html" %}
-    {% endif %}
-  </header>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <div class="sidebar-kicker">01 / KAMPÜS PAZARI</div>
+      <a class="sidebar-brand" href="{{ url_for('main.index') }}"><span class="brand-mark">C</span><strong>CampusShare</strong></a>
+      <div class="campus-switcher">⌂ <span>AGÜ Kampüsü</span><b>⌄</b></div>
+      <nav class="sidebar-nav" aria-label="CampusShare menüsü">
+        <a class="is-active" href="{{ url_for('main.index') }}"><span>⌂</span>Keşfet</a>
+        <a href="{{ url_for('main.messages') }}"><span>□</span>Mesajlar{% if unread_notification_count %}<b>{{ unread_notification_count }}</b>{% endif %}</a>
+        {% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}"><span>♡</span>Favorilerim</a>{% endif %}
+        <a href="{% if current_user %}{{ url_for('main.profile', user_id=current_user.id) }}{% else %}{{ url_for('main.listings') }}{% endif %}"><span>◇</span>İlanlarım</a>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-category-title">KATEGORİLER</div>
+      <nav class="sidebar-categories" aria-label="Kategori menüsü">
+        <a href="{{ url_for('main.listings', category='Kitaplar') }}"><span>▣</span>Kitap</a>
+        <a href="{{ url_for('main.listings', category='Elektronik') }}"><span>▱</span>Elektronik</a>
+        <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}"><span>▤</span>Ev &amp; Yurt</a>
+        <a href="{{ url_for('main.listings', category='Giyim') }}"><span>♧</span>Giyim</a>
+        <a href="{{ url_for('main.listings', category='Hobi ve Eğlence') }}"><span>◉</span>Spor &amp; Hobi</a>
+      </nav>
+      {% if current_user %}<a class="sidebar-user" href="{{ url_for('main.profile', user_id=current_user.id) }}"><span class="sidebar-avatar">{{ current_user.display_name[0] }}</span><strong>{{ current_user.display_name }}</strong><b>›</b></a>{% endif %}
+    </aside>
+    <div class="app-content">
+      <header class="site-header">
+        <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark">C</span><span>CampusShare</span></a>
+        <form class="top-search" action="{{ url_for('main.listings') }}" method="get"><span>⌕</span><input name="q" placeholder="Kampüste ne arıyorsun?" aria-label="Kampüste ne arıyorsun?"></form>
+        <nav aria-label="Ana menü">
+          <a class="nav-explore" href="{{ url_for('main.listings') }}">Keşfet</a>
+          <a class="nav-create" href="{{ url_for('main.new_listing') }}">+ İlan ver</a>
+          {% if current_user %}
+          <a href="{{ url_for('main.messages') }}">Mesajlar</a>
+          <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">Çıkış</button></form>
+          {% else %}<a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>{% endif %}
+        </nav>
+        {% if current_user %}{% include "_favorites.html" %}{% include "_notifications.html" %}{% endif %}
+      </header>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
@@ -47,18 +62,18 @@
     {% endif %}
   {% endwith %}
 
-  <main>{% block content %}{% endblock %}</main>
+      <main>{% block content %}{% endblock %}</main>
 
-  <dialog class="image-lightbox" data-image-lightbox aria-label="Ürün fotoğrafı">
+      <dialog class="image-lightbox" data-image-lightbox aria-label="Ürün fotoğrafı">
     <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="Fotoğrafı kapat">×</button>
     <figure>
       <img data-lightbox-preview alt="">
       <figcaption data-lightbox-caption></figcaption>
     </figure>
-  </dialog>
+      </dialog>
 
-  <footer>
-    <p>CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için</p>
-  </footer>
+      <footer><p>CampusShare · AGÜ kampüs topluluğu için</p></footer>
+    </div>
+  </div>
 </body>
 </html>
