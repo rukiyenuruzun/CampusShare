@@ -1,26 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="market-intro market-home-hero">
-  <div class="market-intro-copy">
-    <span class="campus-label">AGÜ kampüs topluluğu</span>
-    <h1>Yeni bir hayat,<br>ikinci bir şans.</h1>
-    <p>Kampüsünde keşfet, paylaş ve yeniden kullan.</p>
+<section class="home-page">
+  <div class="hero-banner">
+    <img src="{{ url_for('static', filename='branding/campusshare-header.png') }}" alt="AGÜ kampüsünde paylaşacak çok şey var">
+  </div>
+  <div class="home-search-row">
     <form class="market-search" action="{{ url_for('main.listings') }}" method="get">
       <label class="sr-only" for="home-search">Ürün ara</label>
       <span class="search-icon" aria-hidden="true">⌕</span>
-      <input id="home-search" type="search" name="q" placeholder="Bugün ne arıyorsun?">
+      <input id="home-search" type="search" name="q" placeholder="Kampüste ne arıyorsun?">
       <button type="submit" aria-label="Ara">⌕</button>
     </form>
-    <div class="category-shortcuts mode-shortcuts" aria-label="Paylaşım türleri">
-      <a href="{{ url_for('main.listings') }}"><span class="icon-set icon-home" aria-hidden="true"></span><small>Tümü</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Ücretsiz') }}"><span class="icon-set icon-add" aria-hidden="true"></span><small>Ücretsiz</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Takas') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Takas</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Ödünç') }}"><span class="icon-set icon-book" aria-hidden="true"></span><small>Ödünç</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Satış') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Satılık</small></a>
-      <a href="{{ url_for('main.listings') }}#filters"><span class="icon-set icon-add" aria-hidden="true"></span><small>Filtreler</small></a>
-    </div>
   </div>
-  <aside class="market-hero-art" aria-hidden="true"><span>PAYLAŞ</span><strong>↗</strong><i></i></aside>
+  <div class="category-shortcuts mode-shortcuts" aria-label="Paylaşım türleri">
+    <a href="{{ url_for('main.listings') }}"><span class="icon-set icon-home" aria-hidden="true"></span><small>Tümü</small></a>
+    <a href="{{ url_for('main.listings', exchange_type='Ücretsiz') }}"><span class="icon-set icon-add" aria-hidden="true"></span><small>Ücretsiz</small></a>
+    <a href="{{ url_for('main.listings', exchange_type='Takas') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Takas</small></a>
+    <a href="{{ url_for('main.listings', exchange_type='Ödünç') }}"><span class="icon-set icon-book" aria-hidden="true"></span><small>Ödünç</small></a>
+    <a href="{{ url_for('main.listings', exchange_type='Satış') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Satılık</small></a>
+    <a href="{{ url_for('main.listings') }}#filters"><span class="icon-set icon-add" aria-hidden="true"></span><small>Filtreler</small></a>
+  </div>
 </section>
 
 <section class="market-section">

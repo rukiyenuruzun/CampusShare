@@ -17,7 +17,7 @@
   <div class="app-shell">
     <aside class="app-sidebar">
       <div class="sidebar-kicker">01 / KAMPÜS PAZARI</div>
-      <a class="sidebar-brand" href="{{ url_for('main.index') }}"><span class="brand-mark">C</span><strong>CampusShare</strong></a>
+      <a class="sidebar-brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='branding/campusshare-logo.png') }}" alt="CampusShare"></a>
       <div class="campus-switcher"><span class="icon-set icon-campus" aria-hidden="true"></span><span>AGÜ Kampüsü</span><b>⌄</b></div>
       <nav class="sidebar-nav" aria-label="CampusShare menüsü">
         <a class="is-active" href="{{ url_for('main.index') }}"><span class="icon-set icon-home" aria-hidden="true"></span>Keşfet</a>
@@ -38,7 +38,7 @@
     </aside>
     <div class="app-content">
       <header class="site-header">
-        <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark">C</span><span>CampusShare</span></a>
+        <a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='branding/campusshare-logo.png') }}" alt="CampusShare"></a>
         <form class="top-search" action="{{ url_for('main.listings') }}" method="get"><span>⌕</span><input name="q" placeholder="Kampüste ne arıyorsun?" aria-label="Kampüste ne arıyorsun?"></form>
         <nav aria-label="Ana menü">
           <a class="nav-explore" href="{{ url_for('main.listings') }}">Keşfet</a>
