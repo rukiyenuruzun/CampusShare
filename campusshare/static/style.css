@@ -40,6 +40,45 @@ button, input, select, textarea { font: inherit; }
 .sidebar-more summary { padding: 10px 14px; color: var(--green-dark); cursor: pointer; font-weight: 750; }
 .sidebar-more a { padding-top: 8px; padding-bottom: 8px; font-size: .92rem; }
 .icon-tag { background-position: 100% 0; }
+.sidebar-toggle { position: fixed; left: 198px; top: 18px; z-index: 12; width: 32px; height: 32px; border: 0; background: transparent; color: var(--green-dark); cursor: pointer; font-size: 18px; }
+.sidebar-backdrop { display: none; }
+.sidebar { width: 220px; padding: 78px 12px 16px; gap: 4px; overflow: hidden; }
+.sidebar nav, .sidebar-more { min-height: 0; overflow-y: auto; }
+.sidebar a { min-height: 40px; padding: 9px 10px; font-size: 14px; }
+.sidebar-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.sidebar-label { font-size: 11px; }
+body { padding-left: 220px; background: #f7f6f2; font-size: 14px; }
+.site-header { min-height: 64px; height: 64px; padding: 0 24px; background: #fff; }
+.brand img { max-width: 170px; }
+.top-actions { gap: 12px; }
+.nav-login, .button { min-height: 40px; }
+.lang-switch { order: 0; }
+.lang-switch a { padding: 4px 8px; }
+.sidebar.collapsed { width: 64px; }
+body.sidebar-collapsed { padding-left: 64px; }
+body.sidebar-collapsed .sidebar { width: 64px; }
+body.sidebar-collapsed .sidebar span, body.sidebar-collapsed .sidebar-label, body.sidebar-collapsed .sidebar-divider, body.sidebar-collapsed .sidebar-more { display: none; }
+body.sidebar-collapsed .sidebar a { justify-content: center; padding: 9px 0; }
+body.sidebar-collapsed .sidebar-toggle { left: 42px; }
+.hero { min-height: 240px; padding: 24px; }
+.hero h1, .page-header h1 { font-size: clamp(2rem, 3vw, 2.5rem); }
+.section-shell { padding: 24px; }
+.listing-grid { gap: 16px; }
+.listing-card { padding: 16px; }
+.product-media { height: 180px; }
+@media (max-width: 680px) {
+  body { padding-left: 0; }
+  .site-header { padding: 0 16px; }
+  .sidebar { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 12px 0 30px rgba(21,63,50,.12); }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-backdrop { position: fixed; inset: 0; z-index: 8; background: rgba(21,63,50,.25); }
+  body.sidebar-open .sidebar-backdrop { display: block; }
+  .sidebar-toggle { left: 12px; top: 16px; }
+  .brand { margin-left: 34px; }
+  .top-actions .lang-switch { display: flex; }
+  .hero { min-height: 0; padding: 24px; }
+  .hero h1, .page-header h1 { font-size: 28px; }
+}
 .detail-layout { gap: 18px; padding-top: 28px; }
 .detail-card, .request-card { background: #fff; border: 1px solid #e1e5de; border-radius: 12px; box-shadow: none; }
 .detail-card { padding: 22px; }
