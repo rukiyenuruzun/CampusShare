@@ -1,69 +1,24 @@
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="{{ _('AGÜ öğrencileri için kampüs içi paylaşım platformu') }}">
-  <title>{% block title %}CampusShare{% endblock %}</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CampusShare"><title>{% block title %}CampusShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script><script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
-  <script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='notifications.css') }}">
-  <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}"><script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='notifications.css') }}"><script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="brand-mark">C</span>
-      <span>CampusShare</span>
-    </a>
-    <nav aria-label="{{ _('Ana menü') }}">
-      <a href="{{ url_for('main.listings') }}">{{ _('İlanlar') }}</a>
-      <a href="{{ url_for('main.new_listing') }}">{{ _('İlan ver') }}</a>
-      <a href="{{ url_for('main.hygiene_guide') }}">{{ _('Hijyen rehberi') }}</a>
-      {% if current_user %}
-      <a href="{{ url_for('main.messages') }}">{{ _('Mesajlar') }}</a>
-      <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
-      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">{{ _('Çıkış') }}</button></form>
-      {% else %}
-      <a class="nav-login" href="{{ url_for('auth.login') }}">{{ _('Giriş yap') }}</a>
-      {% endif %}
-    </nav>
-    <div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}">
-      <a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}" lang="tr" hreflang="tr" aria-label="Türkçe" rel="nofollow"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a>
-      <a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}" lang="en" hreflang="en" aria-label="English" rel="nofollow"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
-    </div>
-    {% if current_user %}
-      {% include "_favorites.html" %}
-      {% include "_notifications.html" %}
-    {% endif %}
-  </header>
-
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="flash-stack">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-      </div>
-    {% endif %}
-  {% endwith %}
-
+  <header class="site-header"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"></a><div class="top-actions">{% if current_user %}{% include "_notifications.html" %}{% endif %}<a class="nav-login" href="{{ url_for('main.new_listing') }}">+ {{ _('İlan ver') }}</a></div></header>
+  <aside class="sidebar" aria-label="{{ _('Ana menü') }}"><nav>
+    <a class="sidebar-main" href="{{ url_for('main.index') }}">⌂ <span>{{ _('Keşfet') }}</span></a>
+    {% if current_user %}<a href="{{ url_for('main.messages') }}">▢ <span>{{ _('Mesajlar') }}</span></a><a href="{{ url_for('main.profile', user_id=current_user.id) }}#favorites">♡ <span>{{ _('Favorilerim') }}</span></a>{% endif %}
+  </nav><div class="sidebar-divider"></div><p class="sidebar-label">{{ _('Kategoriler') }}</p>
+  {% for category in ['Kitap', 'Elektronik', 'Ev ve Yurt Eşyası', 'Giyim', 'Spor'] %}<a href="{{ url_for('main.listings', category=category) }}">▱ <span>{{ _(category) }}</span></a>{% endfor %}
+  <div class="sidebar-account">{% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}">◉ <span>{{ current_user.display_name }}</span></a>{% else %}<a href="{{ url_for('auth.login') }}">◉ <span>{{ _('Giriş yap') }}</span></a>{% endif %}</div></aside>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
   <main>{% block content %}{% endblock %}</main>
-
-  <dialog class="image-lightbox" data-image-lightbox aria-label="{{ _('Ürün fotoğrafı') }}">
-    <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="{{ _('Fotoğrafı kapat') }}">×</button>
-    <figure>
-      <img data-lightbox-preview alt="">
-      <figcaption data-lightbox-caption></figcaption>
-    </figure>
-  </dialog>
-
-  <footer>
-    <p>{{ _('CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için') }}</p>
-  </footer>
-</body>
-</html>
+  <dialog class="image-lightbox" data-image-lightbox aria-label="{{ _('Ürün fotoğrafı') }}"><button type="button" class="image-lightbox-close" data-lightbox-close aria-label="{{ _('Fotoğrafı kapat') }}">×</button><figure><img data-lightbox-preview alt=""><figcaption data-lightbox-caption></figcaption></figure></dialog>
+  <footer><p>CampusShare · AGÜ kampüs topluluğu</p></footer>
+</body></html>
