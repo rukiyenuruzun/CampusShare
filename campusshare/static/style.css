@@ -37,6 +37,9 @@ button, input, select, textarea { font: inherit; }
 .icon-cat-4 { background-position: 100% 50%; }
 .icon-cat-5 { background-position: 0 100%; }
 .icon-user { background-position: 33.333% 100%; }
+.sidebar-more summary { padding: 10px 14px; color: var(--green-dark); cursor: pointer; font-weight: 750; }
+.sidebar-more a { padding-top: 8px; padding-bottom: 8px; font-size: .92rem; }
+.icon-tag { background-position: 100% 0; }
 .detail-layout { gap: 18px; padding-top: 28px; }
 .detail-card, .request-card { background: #fff; border: 1px solid #e1e5de; border-radius: 12px; box-shadow: none; }
 .detail-card { padding: 22px; }
