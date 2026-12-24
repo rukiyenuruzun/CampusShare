@@ -1,5 +1,6 @@
 /* CampusShare - Favoriler (localStorage prototip mantığı) */
 (() => {
+  const { t } = window.CampusI18n;
   const STORAGE_KEY = "campusshare_demo_favorites_v1";
   const HEART_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -72,10 +73,11 @@
   function extractListingData(card) {
     const href = card.getAttribute("href") || "";
     const id = card.pathname || href;
-    const title = card.querySelector("h2, h3")?.textContent.trim() || "İlan";
-    const modes = card.querySelector(".product-modes")?.textContent.trim() || "";
-    const price =
-      card.querySelector(".product-card-footer strong")?.textContent.trim() || "Fiyat yok";
+    const title = card.querySelector("h2, h3")?.textContent.trim() || t("İlan");
+    const modes = (card.querySelector(".product-modes")?.dataset.modes || "").split("|").join(" · ");
+    // Favoriler Türkçe değerlerle saklanır, gösterilirken seçili dile çevrilir.
+    const priceEl = card.querySelector(".product-card-footer strong:not([data-no-price])");
+    const price = priceEl?.textContent.trim() || "Fiyat yok";
     const imgSrc = card.querySelector(".product-media img")?.getAttribute("src") || "";
 
     return {
@@ -102,7 +104,7 @@
     btn.type = "button";
     btn.className = "fav-heart-btn";
     btn.innerHTML = HEART_SVG;
-    btn.setAttribute("aria-label", `${entry.title} ilanını favorilere ekle`);
+    btn.setAttribute("aria-label", t("{title} ilanını favorilere ekle", { title: entry.title }));
     btn.setAttribute("aria-pressed", String(hasFavorite(entry.id)));
 
     btn.addEventListener("click", (event) => {
@@ -124,7 +126,9 @@
         btn.setAttribute("aria-pressed", String(saved));
         btn.setAttribute(
           "aria-label",
-          saved ? `${title} ilanını favorilerden çıkar` : `${title} ilanını favorilere ekle`
+          saved
+            ? t("{title} ilanını favorilerden çıkar", { title })
+            : t("{title} ilanını favorilere ekle", { title })
         );
       });
     });
@@ -159,15 +163,17 @@
       link.href = isSafeHref(item.url) ? item.url : "#";
       link.textContent = item.title;
       const meta = document.createElement("span");
-      meta.textContent = item.modes || "Kampüs ilanı";
+      meta.textContent = item.modes
+        ? item.modes.split(" · ").map((mode) => t(mode)).join(" · ")
+        : t("Kampüs ilanı");
       const price = document.createElement("strong");
-      price.textContent = item.price;
+      price.textContent = t(item.price);
       info.append(link, meta, price);
 
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
       removeBtn.className = "fav-remove-btn";
-      removeBtn.textContent = "Kaldır";
+      removeBtn.textContent = t("Kaldır");
       removeBtn.addEventListener("click", () => toggleFavorite(item));
 
       row.append(thumb, info, removeBtn);

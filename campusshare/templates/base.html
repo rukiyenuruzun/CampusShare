@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="tr">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AGÜ öğrencileri için kampüs içi paylaşım platformu">
+  <meta name="description" content="{{ _('AGÜ öğrencileri için kampüs içi paylaşım platformu') }}">
   <title>{% block title %}CampusShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='ui-review-2') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
   <script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
@@ -49,6 +50,10 @@
           <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">Çıkış</button></form>
           {% else %}<a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>{% endif %}
         </nav>
+        <div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}">
+          <a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}" lang="tr" hreflang="tr" rel="nofollow"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a>
+          <a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}" lang="en" hreflang="en" rel="nofollow"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
+        </div>
         {% if current_user %}{% include "_favorites.html" %}{% include "_notifications.html" %}{% endif %}
       </header>
 

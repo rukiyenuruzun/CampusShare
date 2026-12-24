@@ -1,7 +1,7 @@
 <button
   type="button"
   class="fav-trigger"
-  aria-label="Favorilerim"
+  aria-label="{{ _('Favorilerim') }}"
   aria-expanded="false"
   aria-controls="fav-drawer"
   data-fav-trigger
@@ -14,18 +14,18 @@
 
 <div class="fav-backdrop" data-fav-backdrop hidden></div>
 
-<aside id="fav-drawer" class="fav-drawer" aria-label="Favori ilanlarım" data-fav-drawer hidden>
+<aside id="fav-drawer" class="fav-drawer" aria-label="{{ _('Favori ilanlarım') }}" data-fav-drawer hidden>
   <div class="fav-drawer-head">
     <div>
-      <strong>Favorilerim</strong>
-      <small>Bu tarayıcıda saklanır</small>
+      <strong>{{ _('Favorilerim') }}</strong>
+      <small>{{ _('Bu tarayıcıda saklanır') }}</small>
     </div>
-    <button type="button" class="fav-close" aria-label="Kapat" data-fav-close>×</button>
+    <button type="button" class="fav-close" aria-label="{{ _('Kapat') }}" data-fav-close>×</button>
   </div>
 
   <div class="fav-list" data-fav-list></div>
 
   <p class="fav-empty" data-fav-empty>
-    Henüz favori ilanın yok. İlan kartlarındaki kalp simgesine dokunarak kaydedebilirsin.
+    {{ _('Henüz favori ilanın yok. İlan kartlarındaki kalp simgesine dokunarak kaydedebilirsin.') }}
   </p>
 </aside>

@@ -5,13 +5,13 @@
   <header class="account-header">
     <div class="account-person">
       <div class="profile-avatar">{{ user.display_name[0] }}</div>
-      <div><span class="campus-label">Kullanıcı profili</span><h1>{{ user.display_name }}</h1><p>{% if user.is_verified %}✓ AGÜ hesabı{% else %}Hesap bilgisi eksik{% endif %}</p></div>
+      <div><span class="campus-label">{{ _('Kullanıcı profili') }}</span><h1>{{ user.display_name }}</h1><p>{% if user.is_verified %}✓ {{ _('AGÜ hesabı') }}{% else %}{{ _('Hesap bilgisi eksik') }}{% endif %}</p></div>
     </div>
     <div class="account-stats">
-      <div><strong>{{ "%.1f"|format(stats.average_rating) }}</strong><span>ortalama puan</span></div>
-      <div><strong>{{ stats.review_count }}</strong><span>değerlendirme</span></div>
-      <div><strong>{{ listings|length }}</strong><span>ilan</span></div>
-      <div><strong>{{ stats.disputed_count }}</strong><span>itiraz (disputed)</span></div>
+      <div><strong>{{ "%.1f"|format(stats.average_rating) }}</strong><span>{{ _('ortalama puan') }}</span></div>
+      <div><strong>{{ stats.review_count }}</strong><span>{{ _('değerlendirme', n=stats.review_count) }}</span></div>
+      <div><strong>{{ listings|length }}</strong><span>{{ _('ilan', n=listings|length) }}</span></div>
+      <div><strong>{{ stats.disputed_count }}</strong><span>{{ _('itiraz (disputed)', n=stats.disputed_count) }}</span></div>
     </div>
   </header>
 
@@ -22,57 +22,68 @@
     data-disputed-count="{{ stats.disputed_count }}"
   >
     <div class="profile-verification-box">
-      <p><strong>Son Doğrulama:</strong> {{ stats.latest_verification }}</p>
-      <p><strong>İtiraz (Disputed) Sayısı:</strong> <span data-disputed-count>{{ stats.disputed_count }}</span></p>
+      <p><strong>{{ _('Son Doğrulama:') }}</strong> {{ stats.latest_verification }}</p>
+      <p><strong>{{ _('İtiraz (Disputed) Sayısı:') }}</strong> <span data-disputed-count>{{ stats.disputed_count }}</span></p>
     </div>
   </section>
 
   {% if stats.negative_count > 5 %}
-  <div class="account-warning" role="status"><strong>Dikkat: tekrarlayan olumsuz değerlendirmeler</strong><p>Bu profil ürün durumu veya teslim deneyimi hakkında {{ stats.negative_count }} adet 1–2 yıldızlı değerlendirme aldı.</p></div>
+  <div class="account-warning" role="status"><strong>{{ _('Dikkat: tekrarlayan olumsuz değerlendirmeler') }}</strong><p>{{ _('Bu profil ürün durumu veya teslim deneyimi hakkında {n} adet 1–2 yıldızlı değerlendirme aldı.', n=stats.negative_count) }}</p></div>
   {% endif %}
 
   {% if listings %}
   <section class="account-listings">
-    <div class="plain-section-heading"><div><h2>Aktif ilanlar</h2><p>Bu kullanıcının paylaştığı ürünler</p></div></div>
+    <div class="plain-section-heading"><div><h2>{{ _('Aktif ilanlar') }}</h2><p>{{ _('Bu kullanıcının paylaştığı ürünler') }}</p></div></div>
     <div class="market-grid profile-product-grid">
       {% for listing in listings %}
       <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
-        <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">{% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}</div>
-        <div class="product-card-body"><div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div><h3>{{ listing.title }}</h3><div class="product-card-footer"><span>{{ listing.condition_grade }}</span>{% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong>Fiyat yok</strong>{% endif %}</div></div>
+        <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">{% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category|translate }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}</div>
+        <div class="product-card-body"><div class="product-modes" data-modes="{{ listing.exchange_modes }}">{{ listing.exchange_modes.split('|')|map('translate')|join(' · ') }}</div><h3>{{ listing.title }}</h3><div class="product-card-footer"><span>{{ listing.condition_grade|translate }}</span>{% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong data-no-price>{{ _('Fiyat yok') }}</strong>{% endif %}</div></div>
       </a>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
+  {% if inactive_listings %}
+  <section class="account-listings">
+    <div class="plain-section-heading"><div><h2>{{ _('Yayında olmayan ilanların') }}</h2><p>{{ _('Bu bölümü yalnızca sen görürsün') }}</p></div></div>
+    <ul class="inactive-list">
+      {% for listing in inactive_listings %}
+      <li><a href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">{{ listing.title }}</a><span>{{ listing.status|translate }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="account-content">
     <div class="account-reviews">
-      <div class="plain-section-heading"><div><h2>Değerlendirmeler</h2><p>Ürün ve teslim deneyimleri</p></div></div>
+      <div class="plain-section-heading"><div><h2>{{ _('Değerlendirmeler') }}</h2><p>{{ _('Ürün ve teslim deneyimleri') }}</p></div></div>
       <div class="review-list">
         {% for review in reviews %}
         <article class="review-card">
-          <div class="review-meta"><div><strong>{{ review.reviewer_name }}</strong>{% if review.listing_title %}<span>{{ review.listing_title }}</span>{% endif %}</div><div class="stars" aria-label="5 üzerinden {{ review.rating }} yıldız">{{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}</div></div>
+          <div class="review-meta"><div><strong>{{ review.reviewer_name }}</strong>{% if review.listing_title %}<span>{{ review.listing_title }}</span>{% endif %}</div><div class="stars" aria-label="{{ _('5 üzerinden {n} yıldız', n=review.rating) }}">{{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}</div></div>
           <p>{{ review.comment }}</p>
-          {% if review.seller_reply %}<div class="seller-reply"><span>Satıcının yanıtı</span><p>{{ review.seller_reply }}</p></div>{% elif current_user and current_user.id|string == user.id|string %}<details class="reply-box"><summary>Satıcı olarak yanıtla</summary><form method="post" action="{{ url_for('main.reply_to_review', review_id=review.id) }}"><textarea name="seller_reply" rows="2" required placeholder="Yoruma açıklayıcı bir yanıt yaz."></textarea><button class="button secondary" type="submit">Yanıtla</button></form></details>{% endif %}
+          {% if review.seller_reply %}<div class="seller-reply"><span>{{ _('Satıcının yanıtı') }}</span><p>{{ review.seller_reply }}</p></div>{% elif current_user and current_user.id|string == user.id|string %}<details class="reply-box"><summary>{{ _('Satıcı olarak yanıtla') }}</summary><form method="post" action="{{ url_for('main.reply_to_review', review_id=review.id) }}"><textarea name="seller_reply" rows="2" required placeholder="{{ _('Yoruma açıklayıcı bir yanıt yaz.') }}"></textarea><button class="button secondary" type="submit">{{ _('Yanıtla') }}</button></form></details>{% endif %}
         </article>
-        {% else %}<div class="catalog-empty"><h2>Henüz değerlendirme yok.</h2></div>{% endfor %}
+        {% else %}<div class="catalog-empty"><h2>{{ _('Henüz değerlendirme yok.') }}</h2></div>{% endfor %}
       </div>
     </div>
 
     <aside class="account-review-form">
-      <h2>Değerlendirme ekle</h2>
-      <p>Yorum silinemez; satıcı yalnızca cevap verebilir.</p>
+      <h2>{{ _('Değerlendirme ekle') }}</h2>
+      <p>{{ _('Yorum silinemez; satıcı yalnızca cevap verebilir.') }}</p>
       {% if current_user and current_user.id|string != user.id|string %}
       <form method="post" action="{{ url_for('main.add_review', user_id=user.id) }}" class="stacked-form">
-        <label>İlgili ürün<select name="listing_id"><option value="">Genel profil deneyimi</option>{% for listing in listings %}<option value="{{ listing.id }}">{{ listing.title }}</option>{% endfor %}</select></label>
-        <label>Puan<select name="rating" required><option value="5">5 - Çok iyi</option><option value="4">4 - İyi</option><option value="3">3 - Orta</option><option value="2">2 - Kötü</option><option value="1">1 - Çok kötü</option></select></label>
-        <label>Yorumun<textarea name="comment" rows="4" required></textarea></label>
-        <button class="catalog-filter-button" type="submit">Değerlendirmeyi yayınla</button>
+        <label>{{ _('İlgili ürün') }}<select name="listing_id"><option value="">{{ _('Genel profil deneyimi') }}</option>{% for listing in reviewable_listings %}<option value="{{ listing.id }}">{{ listing.title }}</option>{% endfor %}</select></label>
+        <label>{{ _('Puan') }}<select name="rating" required><option value="5">{{ _('5 - Çok iyi') }}</option><option value="4">{{ _('4 - İyi') }}</option><option value="3">{{ _('3 - Orta') }}</option><option value="2">{{ _('2 - Kötü') }}</option><option value="1">{{ _('1 - Çok kötü') }}</option></select></label>
+        <label>{{ _('Yorumun') }}<textarea name="comment" rows="4" required></textarea></label>
+        <button class="catalog-filter-button" type="submit">{{ _('Değerlendirmeyi yayınla') }}</button>
       </form>
       {% elif not current_user %}
-      <a class="button primary full review-login" href="{{ url_for('auth.login', next=request.path) }}">Değerlendirmek için giriş yap</a>
+      <a class="button primary full review-login" href="{{ url_for('auth.login', next=request.path) }}">{{ _('Değerlendirmek için giriş yap') }}</a>
       {% else %}
-      <p class="own-profile-note">Kendi profiline değerlendirme ekleyemezsin.</p>
+      <p class="own-profile-note">{{ _('Kendi profiline değerlendirme ekleyemezsin.') }}</p>
       {% endif %}
     </aside>
   </section>

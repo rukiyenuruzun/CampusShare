@@ -4,42 +4,42 @@
 {% set modes = listing.exchange_modes.split('|') %}
 <section class="detail-layout section-shell">
   <article class="detail-card">
-    <a class="back-link" href="{{ url_for('main.listings') }}">← İlanlara dön</a>
+    <a class="back-link" href="{{ url_for('main.listings') }}">← {{ _('İlanlara dön') }}</a>
     <div class="detail-media{% if listing.images|length > 1 %} detail-media-gallery{% endif %} category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
       {% if listing.images %}
         {% for image in listing.images %}
-        <img src="{% if image.url %}{{ image.url }}{% else %}{{ url_for('main.uploaded_file', filename=image.filename) }}{% endif %}" alt="{{ listing.title }} · Fotoğraf {{ loop.index }}" data-lightbox-image tabindex="0">
+        <img src="{% if image.url %}{{ image.url }}{% else %}{{ url_for('main.uploaded_file', filename=image.filename) }}{% endif %}" alt="{{ listing.title }} · {{ _('Fotoğraf {n}', n=loop.index) }}" data-lightbox-image tabindex="0">
         {% endfor %}
-      {% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+      {% else %}<span>{{ listing.category|translate }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
     </div>
-    <div class="chips">{% for mode in modes %}<span>{{ mode }}</span>{% endfor %}<span>{{ listing.condition_grade }}</span>{% for category in listing.categories %}<span>{{ category }}</span>{% endfor %}</div>
+    <div class="chips">{% for mode in modes %}<span>{{ mode|translate }}</span>{% endfor %}<span>{{ listing.condition_grade|translate }}</span>{% for category in listing.categories %}<span>{{ category|translate }}</span>{% endfor %}</div>
     <h1>{{ listing.title }}</h1>
     <p class="detail-description">{{ listing.description }}</p>
-    <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>Profili görüntüle →</small></a>{% if listing.is_verified %}<span>AGÜ hesabı</span>{% endif %}</div>
+    <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>{{ _('Profili görüntüle') }} →</small></a>{% if listing.is_verified %}<span>{{ _('AGÜ hesabı') }}</span>{% endif %}</div>
 
     {% if listing.price %}
     <section class="price-governance-card">
-      <div><p class="eyebrow">Satış seçeneği</p><strong class="detail-price">{{ "%.2f"|format(listing.price) }} TL</strong></div>
-      <div class="price-review-status"><span></span><div><strong>{{ listing.price_status }}</strong><small>{{ listing.price_governance_explanation or 'Kategori fiyat kontrolü uygulandı.' }}</small></div></div>
-      {% if listing.reference_price %}<p><strong>Referans fiyat:</strong> {{ "%.2f"|format(listing.reference_price) }} TL{% if listing.price_ceiling %} · <strong>Dinamik üst sınır:</strong> {{ "%.2f"|format(listing.price_ceiling) }} TL{% endif %}</p>{% endif %}
-      {% if listing.price_explanation %}<p><strong>Satıcının açıklaması:</strong> {{ listing.price_explanation }}</p>{% endif %}
+      <div><p class="eyebrow">{{ _('Satış seçeneği') }}</p><strong class="detail-price">{{ "%.2f"|format(listing.price) }} TL</strong></div>
+      <div class="price-review-status"><span></span><div><strong>{{ listing.price_status|translate }}</strong><small>{{ (listing.price_governance_explanation or 'Kategori fiyat kontrolü uygulandı.')|translate_system }}</small></div></div>
+      {% if listing.reference_price %}<p><strong>{{ _('Referans fiyat:') }}</strong> {{ "%.2f"|format(listing.reference_price) }} TL{% if listing.price_ceiling %} · <strong>{{ _('Dinamik üst sınır:') }}</strong> {{ "%.2f"|format(listing.price_ceiling) }} TL{% endif %}</p>{% endif %}
+      {% if listing.price_explanation %}<p><strong>{{ _('Satıcının açıklaması:') }}</strong> {{ listing.price_explanation }}</p>{% endif %}
     </section>
     {% endif %}
 
     <section class="passport">
       <p class="eyebrow">ReUse Passport Lite</p>
-      {% if listing.brand %}<div class="passport-row"><span>Marka</span><strong>{{ listing.brand }}</strong></div>{% endif %}
-      <div class="passport-row"><span>Durum notu</span><strong>{{ passport.grade_label }}</strong></div>
-      <div class="passport-row"><span>Durum kaynağı</span><strong>Satıcı Beyanı ({{ passport.condition_source }})</strong></div>
-      <div class="passport-row"><span>Güvenlik durumu</span><strong class="status-badge safety-{{ passport.listing_safety|lower|replace(' ', '-') }}">{{ passport.safety_label }}</strong></div>
-      <div class="passport-row"><span>Yayın durumu</span><strong class="status-badge pub-{{ passport.publication_status|lower|replace(' ', '-') }}">{{ passport.publication_label }}</strong></div>
-      <div class="passport-row"><span>Yeniden kullanım</span><strong>{{ listing.reuse_count }} kez</strong></div>
-      <div class="passport-row"><span>Son doğrulama</span><strong>{{ passport.verification_label }}</strong></div>
-      <div class="passport-row"><span>İtiraz (Disputed) sayısı</span><strong>{{ passport.disputed_count }}</strong></div>
-      {% if passport.defect_notes %}<div class="passport-tip"><span>Kusur / durum notları</span><p>{{ passport.defect_notes }}</p></div>{% endif %}
+      {% if listing.brand %}<div class="passport-row"><span>{{ _('Marka') }}</span><strong>{{ listing.brand }}</strong></div>{% endif %}
+      <div class="passport-row"><span>{{ _('Durum notu') }}</span><strong>{{ passport.grade_label }}</strong></div>
+      <div class="passport-row"><span>{{ _('Durum kaynağı') }}</span><strong>{{ _('Satıcı Beyanı') }}{% if lang == 'tr' %} ({{ passport.condition_source }}){% endif %}</strong></div>
+      <div class="passport-row"><span>{{ _('Güvenlik durumu') }}</span><strong class="status-badge safety-{{ passport.listing_safety|lower|replace(' ', '-') }}">{{ passport.safety_label }}</strong></div>
+      <div class="passport-row"><span>{{ _('Yayın durumu') }}</span><strong class="status-badge pub-{{ passport.publication_status|lower|replace(' ', '-') }}">{{ passport.publication_label }}</strong></div>
+      <div class="passport-row"><span>{{ _('Yeniden kullanım') }}</span><strong>{{ _('{n} kez', n=listing.reuse_count) }}</strong></div>
+      <div class="passport-row"><span>{{ _('Son doğrulama') }}</span><strong>{{ passport.verification_label }}</strong></div>
+      <div class="passport-row"><span>{{ _('İtiraz (Disputed) sayısı') }}</span><strong>{{ passport.disputed_count }}</strong></div>
+      {% if passport.defect_notes %}<div class="passport-tip"><span>{{ _('Kusur / durum notları') }}</span><p>{{ passport.defect_notes }}</p></div>{% endif %}
       {% if passport.answers %}
       <details class="passport-answers-details">
-        <summary>Durum anketi yanıtlarını gör ({{ passport.answers|length }} soru)</summary>
+        <summary>{{ _('Durum anketi yanıtlarını gör ({n} soru)', n=passport.answers|length) }}</summary>
         <ul class="passport-answer-list">
           {% for item in passport.answers %}
           <li><span><strong>{{ item.id }}:</strong> {{ item.question }}</span><b>{{ item.answer }}</b></li>
@@ -47,36 +47,36 @@
         </ul>
       </details>
       {% endif %}
-      <div class="passport-tip"><span>Malzeme ve kullanım ömrü sonu</span><p>{{ listing.material_tip }}</p></div>
+      <div class="passport-tip"><span>{{ _('Malzeme ve kullanım ömrü sonu') }}</span><p>{{ listing.material_tip }}</p></div>
       <p class="passport-disclaimer-note">{{ passport.disclaimer }}</p>
     </section>
 
     <section class="buyer-verification-card">
-      <p class="eyebrow">Teslim sonrası doğrulama</p>
-      <h2>Alıcı geri bildirimi</h2>
-      <p>Teslim aldıktan sonra ürünün ilandaki beyana uygun olup olmadığını bildir. İtiraz kaydı orijinal satıcı beyanını silmez, profilde itiraz sayısı olarak görünür.</p>
+      <p class="eyebrow">{{ _('Teslim sonrası doğrulama') }}</p>
+      <h2>{{ _('Alıcı geri bildirimi') }}</h2>
+      <p>{{ _('Teslim aldıktan sonra ürünün ilandaki beyana uygun olup olmadığını bildir. İtiraz kaydı orijinal satıcı beyanını silmez, profilde itiraz sayısı olarak görünür.') }}</p>
       {% if current_user and current_user.id|string != listing.owner_id|string %}
       <form method="post" action="{{ url_for('main.verify_listing_handover', listing_id=listing.id) }}" class="stacked-form" data-buyer-verification-form>
         <div class="segmented-control">
-          <label><input type="radio" name="feedback_type" value="Buyer Confirmed" checked><span>✓ Alıcı Onayladı</span></label>
-          <label><input type="radio" name="feedback_type" value="Disputed"><span>! İtiraz Et (Disputed)</span></label>
+          <label><input type="radio" name="feedback_type" value="Buyer Confirmed" checked><span>✓ {{ _('Alıcı Onayladı') }}</span></label>
+          <label><input type="radio" name="feedback_type" value="Disputed"><span>! {{ _('İtiraz Et (Disputed)') }}</span></label>
         </div>
-        <label><span data-dispute-note-label>Teslim sonrası not (isteğe bağlı)</span>
-          <textarea name="dispute_note" rows="2" placeholder="Ürün durumu beyanla uyuşuyor mu? Varsa eksikleri yaz."></textarea>
+        <label><span data-dispute-note-label>{{ _('Teslim sonrası not (isteğe bağlı)') }}</span>
+          <textarea name="dispute_note" rows="2" placeholder="{{ _('Ürün durumu beyanla uyuşuyor mu? Varsa eksikleri yaz.') }}"></textarea>
         </label>
-        <button class="button secondary" type="submit">Doğrulamayı kaydet</button>
+        <button class="button secondary" type="submit">{{ _('Doğrulamayı kaydet') }}</button>
       </form>
       {% elif not current_user %}
-      <a class="button secondary" href="{{ url_for('auth.login', next=request.path) }}">Geri bildirim için giriş yap</a>
+      <a class="button secondary" href="{{ url_for('auth.login', next=request.path) }}">{{ _('Geri bildirim için giriş yap') }}</a>
       {% else %}
-      <p class="owner-listing-note">Kendi ilanın için alıcı geri bildirimi ekleyemezsin.</p>
+      <p class="owner-listing-note">{{ _('Kendi ilanın için alıcı geri bildirimi ekleyemezsin.') }}</p>
       {% endif %}
       {% if passport.dispute_history %}
       <div class="dispute-history-box">
-        <strong>İtiraz geçmişi ({{ passport.disputed_count }})</strong>
+        <strong>{{ _('İtiraz geçmişi') }} ({{ passport.disputed_count }})</strong>
         <ul>
           {% for entry in passport.dispute_history %}
-          <li>{{ entry.note or 'Açıklama belirtilmedi.' }}</li>
+          <li>{{ entry.note or _('Açıklama belirtilmedi.') }}</li>
           {% endfor %}
         </ul>
       </div>
@@ -85,82 +85,99 @@
   </article>
 
   <aside class="request-card">
-    <p class="eyebrow">Güvenli paylaşım</p>
-    <h2>Sana uygun paylaşım yolunu seç</h2>
-    <p>İletişim bilgilerin paylaşılmaz. Teslim planı CampusShare içinde kaydedilir.</p>
+    <p class="eyebrow">{{ _('Güvenli paylaşım') }}</p>
+    <h2>{{ _('Sana uygun paylaşım yolunu seç') }}</h2>
+    <p>{{ _('İletişim bilgilerin paylaşılmaz. Teslim planı CampusShare içinde kaydedilir.') }}</p>
     <div class="request-summary">
-      <span>Önerilen teslim noktası</span>
-      <strong>{{ listing.handover_point }}</strong>
+      <span>{{ _('Önerilen teslim noktası') }}</span>
+      <strong>{{ listing.handover_point|translate }}</strong>
     </div>
     {% if listing.status != 'Aktif' %}
-    <div class="status-hold-note">Bu ilan şu an <strong>{{ listing.status }}</strong> durumunda olduğu için talep oluşturulamaz.</div>
+    <div class="status-hold-note">{% if lang == 'en' %}Requests are closed because this listing's status is <strong>{{ listing.status|translate }}</strong>.{% else %}Bu ilan şu an <strong>{{ listing.status }}</strong> durumunda olduğu için talep oluşturulamaz.{% endif %}</div>
     {% elif current_user and current_user.id|string != listing.owner_id|string %}
-    <button class="button primary full" type="button" data-open-request>Ürünü talep et</button>
+    <button class="button primary full" type="button" data-open-request>{{ _('Ürünü talep et') }}</button>
     <form method="post" action="{{ url_for('main.start_listing_conversation', listing_id=listing.id) }}">
-      <button class="button secondary full" type="submit">Satıcıya mesaj gönder</button>
+      <button class="button secondary full" type="submit">{{ _('Satıcıya mesaj gönder') }}</button>
     </form>
     {% if 'Satış' in modes and listing.price %}
     <details class="offer-entry">
-      <summary>Yeni fiyat teklifi ver</summary>
+      <summary>{{ _('Yeni fiyat teklifi ver') }}</summary>
       <form method="post" action="{{ url_for('main.make_offer', listing_id=listing.id) }}" class="stacked-form">
-        <label>Teklifin (TL)<input type="number" name="amount" min="{{ offer_price_limit.minimum if offer_price_limit else 1 }}" {% if offer_price_limit %}max="{{ offer_price_limit.maximum }}"{% endif %} step="0.01" required placeholder="Örn. {{ (listing.price * 0.9)|round|int }}"></label>
-        <label>Not <span class="optional">İsteğe bağlı</span><textarea name="note" rows="2" maxlength="500" placeholder="Teklifine kısa bir not ekle."></textarea></label>
-        <button class="button primary full" type="submit">Teklifi gönder</button>
+        <label>{{ _('Teklifin (TL)') }}<input type="number" name="amount" min="{{ offer_price_limit.minimum if offer_price_limit else 1 }}" {% if offer_price_limit %}max="{{ offer_price_limit.maximum }}"{% endif %} step="0.01" required placeholder="{{ _('Örn. {n}', n=(listing.price * 0.9)|round|int) }}"></label>
+        <label><span class="label-text">{{ _('Not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span><textarea name="note" rows="2" maxlength="500" placeholder="{{ _('Teklifine kısa bir not ekle.') }}"></textarea></label>
+        <button class="button primary full" type="submit">{{ _('Teklifi gönder') }}</button>
       </form>
     </details>
     {% endif %}
     {% elif not current_user %}
-    <a class="button primary full" href="{{ url_for('auth.login', next=request.path) }}">Talep etmek için giriş yap</a>
+    <a class="button primary full" href="{{ url_for('auth.login', next=request.path) }}">{{ _('Talep etmek için giriş yap') }}</a>
     {% else %}
-    <span class="owner-listing-note">Bu ilan sana ait</span>
+    <span class="owner-listing-note">{{ _('Bu ilan sana ait') }}</span>
     {% endif %}
-    <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>AGÜ e-postasıyla güvenli talep</strong><br>Telefon numarası veya yurt oda bilgisi gerekmez.</p></div>
+    {% if current_user and current_user.id|string == listing.owner_id|string %}
+    <div class="owner-actions">
+      <a class="button secondary full" href="{{ url_for('main.edit_listing', listing_id=listing.id) }}">{{ _('İlanı düzenle') }}</a>
+      {% if listing.status in ('Aktif', 'Tamamlandı') %}
+      <form method="post" action="{{ url_for('main.change_listing_status', listing_id=listing.id) }}">
+        {% if listing.status == 'Aktif' %}
+        <button class="button secondary full" type="submit" name="action" value="complete">{{ _('Ürünü verdim, ilanı kapat') }}</button>
+        {% else %}
+        <button class="button secondary full" type="submit" name="action" value="reopen">{{ _('Yeniden yayınla') }}</button>
+        {% endif %}
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('main.delete_listing', listing_id=listing.id) }}" data-confirm="{{ _('Bu ilan silinsin mi? Bu işlem geri alınamaz.') }}">
+        <button class="button full danger-button" type="submit">{{ _('İlanı sil') }}</button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="trust-note"><span aria-hidden="true">✓</span><p><strong>{{ _('AGÜ e-postasıyla güvenli talep') }}</strong><br>{{ _('Telefon numarası veya yurt oda bilgisi gerekmez.') }}</p></div>
   </aside>
 </section>
 
 <section class="questions-section section-shell compact-top" id="questions">
   <div class="questions-heading">
-    <div><p class="eyebrow">Ürün hakkında</p><h2>Satıcıya sorulanlar</h2><p>Ürünün durumu, içeriği veya teslim ayrıntıları hakkında soru sorabilirsin.</p></div>
-    <span>{{ questions|length }} soru</span>
+    <div><p class="eyebrow">{{ _('Ürün hakkında') }}</p><h2>{{ _('Satıcıya sorulanlar') }}</h2><p>{{ _('Ürünün durumu, içeriği veya teslim ayrıntıları hakkında soru sorabilirsin.') }}</p></div>
+    <span>{{ _('{n} soru', n=questions|length) }}</span>
   </div>
 
   <div class="questions-layout">
     <div class="question-list">
       {% for item in questions %}
       <article class="question-card">
-        <div class="question-meta"><strong>{{ item.asker_name }}</strong><span>Sordu</span></div>
+        <div class="question-meta"><strong>{{ item.asker_name }}</strong><span>{{ _('Sordu') }}</span></div>
         <p>{{ item.question }}</p>
         {% if item.answer %}
-        <div class="question-answer"><span>Satıcının yanıtı</span><p>{{ item.answer }}</p></div>
+        <div class="question-answer"><span>{{ _('Satıcının yanıtı') }}</span><p>{{ item.answer }}</p></div>
         {% elif current_user and current_user.id|string == listing.owner_id|string %}
         <form method="post" action="{{ url_for('main.answer_question', question_id=item.id) }}" class="question-answer-form">
-          <textarea name="answer" rows="2" maxlength="500" required placeholder="Soruyu açık ve yardımcı olacak şekilde yanıtla."></textarea>
-          <button class="button secondary" type="submit">Yanıtla</button>
+          <textarea name="answer" rows="2" maxlength="500" required placeholder="{{ _('Soruyu açık ve yardımcı olacak şekilde yanıtla.') }}"></textarea>
+          <button class="button secondary" type="submit">{{ _('Yanıtla') }}</button>
         </form>
         {% else %}
-        <span class="question-pending">Satıcının yanıtı bekleniyor</span>
+        <span class="question-pending">{{ _('Satıcının yanıtı bekleniyor') }}</span>
         {% endif %}
       </article>
       {% else %}
-      <div class="question-empty"><strong>Henüz soru sorulmamış.</strong><p>İlk soruyu sen sorabilirsin.</p></div>
+      <div class="question-empty"><strong>{{ _('Henüz soru sorulmamış.') }}</strong><p>{{ _('İlk soruyu sen sorabilirsin.') }}</p></div>
       {% endfor %}
     </div>
 
     <aside class="ask-card">
       {% if current_user and current_user.id|string != listing.owner_id|string %}
-      <h3>Bir şey mi merak ettin?</h3>
-      <p>Sorun ve satıcının yanıtı bu ilanda herkese açık görünür.</p>
+      <h3>{{ _('Bir şey mi merak ettin?') }}</h3>
+      <p>{{ _('Sorun ve satıcının yanıtı bu ilanda herkese açık görünür.') }}</p>
       <form method="post" action="{{ url_for('main.ask_listing_question', listing_id=listing.id) }}">
-        <textarea name="question" rows="4" maxlength="500" required placeholder="Örn. Kutusu ve şarj kablosu dahil mi?"></textarea>
-        <button class="button primary full" type="submit">Soruyu gönder</button>
+        <textarea name="question" rows="4" maxlength="500" required placeholder="{{ _('Örn. Kutusu ve şarj kablosu dahil mi?') }}"></textarea>
+        <button class="button primary full" type="submit">{{ _('Soruyu gönder') }}</button>
       </form>
       {% elif not current_user %}
-      <h3>Satıcıya soru sor</h3>
-      <p>Soru sormak için AGÜ hesabınla giriş yap.</p>
-      <a class="button primary full" href="{{ url_for('auth.login', next=request.path + '#questions') }}">Giriş yap</a>
+      <h3>{{ _('Satıcıya soru sor') }}</h3>
+      <p>{{ _('Soru sormak için AGÜ hesabınla giriş yap.') }}</p>
+      <a class="button primary full" href="{{ url_for('auth.login', next=request.path + '#questions') }}">{{ _('Giriş yap') }}</a>
       {% else %}
-      <h3>İlan soruların</h3>
-      <p>Yeni bir soru geldiğinde burada yanıtlayabilirsin.</p>
+      <h3>{{ _('İlan soruların') }}</h3>
+      <p>{{ _('Yeni bir soru geldiğinde burada yanıtlayabilirsin.') }}</p>
       {% endif %}
     </aside>
   </div>
@@ -171,62 +188,62 @@
   <form method="post" action="{{ url_for('main.request_listing', listing_id=listing.id) }}" class="request-flow" data-request-flow>
     <div class="dialog-header">
       <div>
-        <p class="eyebrow">Ürün talebi</p>
+        <p class="eyebrow">{{ _('Ürün talebi') }}</p>
         <h2>{{ listing.title }}</h2>
       </div>
-      <button class="icon-button" type="button" data-close-request aria-label="Pencereyi kapat">×</button>
+      <button class="icon-button" type="button" data-close-request aria-label="{{ _('Pencereyi kapat') }}">×</button>
     </div>
 
-    <div class="flow-progress" aria-label="Talep adımları">
-      <span class="active" data-progress="1">1 <b>Talep bilgisi</b></span>
-      <span data-progress="2">2 <b>Güvenli teslim</b></span>
+    <div class="flow-progress" aria-label="{{ _('Talep adımları') }}">
+      <span class="active" data-progress="1">1 <b>{{ _('Talep bilgisi') }}</b></span>
+      <span data-progress="2">2 <b>{{ _('Güvenli teslim') }}</b></span>
     </div>
 
     <section class="flow-step active" data-step="1">
       <div class="modal-item-summary">
-        <div class="listing-icon">{{ listing.category[0] }}</div>
-        <div><strong>{{ listing.title }}</strong><span>{{ listing.condition_grade }} · {{ listing.category }}</span></div>
+        <div class="listing-icon">{{ (listing.category|translate)[0] }}</div>
+        <div><strong>{{ listing.title }}</strong><span>{{ listing.condition_grade|translate }} · {{ listing.category|translate }}</span></div>
       </div>
       <fieldset class="choice-field">
-        <legend>Talep türü</legend>
+        <legend>{{ _('Talep türü') }}</legend>
         <div class="segmented-control mode-request-options">
           {% for mode in modes %}
-          <label><input type="radio" name="request_type" value="{{ mode }}" {% if loop.first %}checked{% endif %}><span>{% if mode == 'Ödünç' %}Ödünç al{% elif mode == 'Takas' %}Takas öner{% elif mode == 'Ücretsiz' %}Ücretsiz al{% else %}Satın al{% endif %}</span></label>
+          <label><input type="radio" name="request_type" value="{{ mode }}" {% if loop.first %}checked{% endif %}><span>{% if mode == 'Ödünç' %}{{ _('Ödünç al') }}{% elif mode == 'Takas' %}{{ _('Takas öner') }}{% elif mode == 'Ücretsiz' %}{{ _('Ücretsiz al') }}{% else %}{{ _('Satın al') }}{% endif %}</span></label>
           {% endfor %}
         </div>
       </fieldset>
-      <label data-duration-field>Ne kadar süreyle?
+      <label data-duration-field>{{ _('Ne kadar süreyle?') }}
         <select name="duration">
-          <option value="3 gün">3 gün</option>
-          <option value="1 hafta" selected>1 hafta</option>
-          <option value="2 hafta">2 hafta</option>
-          <option value="Dönem sonuna kadar">Dönem sonuna kadar</option>
+          <option value="3 gün">{{ _('3 gün') }}</option>
+          <option value="1 hafta" selected>{{ _('1 hafta') }}</option>
+          <option value="2 hafta">{{ _('2 hafta') }}</option>
+          <option value="Dönem sonuna kadar">{{ _('Dönem sonuna kadar') }}</option>
         </select>
       </label>
-      <label>Kısa not <span class="optional">İsteğe bağlı</span>
-        <textarea name="note" rows="3" placeholder="Örn. Bir ders projesi için ihtiyacım var."></textarea>
+      <label><span class="label-text">{{ _('Kısa not') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span>
+        <textarea name="note" rows="3" placeholder="{{ _('Örn. Bir ders projesi için ihtiyacım var.') }}"></textarea>
       </label>
       <div class="quick-notes" data-quick-notes>
-        <button type="button">Ders için ihtiyacım var</button>
-        <button type="button">Bugün teslim alabilirim</button>
-        <button type="button">Saat konusunda esneğim</button>
+        <button type="button">{{ _('Ders için ihtiyacım var') }}</button>
+        <button type="button">{{ _('Bugün teslim alabilirim') }}</button>
+        <button type="button">{{ _('Saat konusunda esneğim') }}</button>
       </div>
-      <button class="button primary full" type="button" data-next-step>Devam et: Teslim noktasını seç</button>
+      <button class="button primary full" type="button" data-next-step>{{ _('Devam et: Teslim noktasını seç') }}</button>
     </section>
 
     <section class="flow-step" data-step="2">
-      <div class="privacy-banner"><span aria-hidden="true">✓</span><p><strong>Gizlilik korumalı teslim</strong><br>Üniversite e-postan ve telefon numaran diğer kullanıcıya gösterilmez.</p></div>
-      <div class="signed-in-request"><span>Talep eden</span><strong>{% if current_user %}{{ current_user.display_name }} · {{ current_user.email }}{% else %}Giriş yaptıktan sonra hesabın kullanılacak{% endif %}</strong></div>
-      <label>Güvenli kampüs teslim noktası
-        <select name="handover_point" required>{% for point in handover_points %}<option {% if point == listing.handover_point %}selected{% endif %}>{{ point }}</option>{% endfor %}</select>
+      <div class="privacy-banner"><span aria-hidden="true">✓</span><p><strong>{{ _('Gizlilik korumalı teslim') }}</strong><br>{{ _('Üniversite e-postan ve telefon numaran diğer kullanıcıya gösterilmez.') }}</p></div>
+      <div class="signed-in-request"><span>{{ _('Talep eden') }}</span><strong>{% if current_user %}{{ current_user.display_name }} · {{ current_user.email }}{% else %}{{ _('Giriş yaptıktan sonra hesabın kullanılacak') }}{% endif %}</strong></div>
+      <label>{{ _('Güvenli kampüs teslim noktası') }}
+        <select name="handover_point" required>{% for point in handover_points %}<option value="{{ point }}" {% if point == listing.handover_point %}selected{% endif %}>{{ point|translate }}</option>{% endfor %}</select>
       </label>
       <div class="field-grid">
-        <label>Tarih<input type="date" name="handover_date" required data-handover-date></label>
-        <label>Saat aralığı<select name="handover_time" required><option value="12:30-13:00">12:30 - 13:00</option><option value="15:30-16:00">15:30 - 16:00</option><option value="17:00-17:30">17:00 - 17:30</option></select></label>
+        <label>{{ _('Tarih') }}<input type="date" name="handover_date" required data-handover-date></label>
+        <label>{{ _('Saat aralığı') }}<select name="handover_time" required><option value="12:30-13:00">12:30 - 13:00</option><option value="15:30-16:00">15:30 - 16:00</option><option value="17:00-17:30">17:00 - 17:30</option></select></label>
       </div>
       <div class="flow-actions">
-        <button class="button secondary" type="button" data-previous-step>Geri</button>
-        <button class="button primary" type="submit">Talebi gönder</button>
+        <button class="button secondary" type="button" data-previous-step>{{ _('Geri') }}</button>
+        <button class="button primary" type="submit">{{ _('Talebi gönder') }}</button>
       </div>
     </section>
   </form>

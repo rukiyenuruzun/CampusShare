@@ -5,6 +5,8 @@ import {
   recordBuyerPostExchangeFeedback
 } from "./campusshareEngine.js";
 
+const { lang: pageLang, t } = window.CampusI18n;
+
 const CATEGORY_LABEL_TO_KEY = {
   "Elektronik": "electronics",
   "Kitaplar": "books",
@@ -44,6 +46,21 @@ const VERIFICATION_LABELS_TR = {
   "Buyer Confirmed": "Alıcı Onayladı",
   Disputed: "İtiraz Edildi"
 };
+
+const GRADE_LABELS_EN = {
+  A: "A · Like new",
+  B: "B · Good",
+  C: "C · Usable / Marked wear",
+  D: "D · Heavily damaged / Needs review",
+  Pending: "Pending (Incomplete / Not tested)"
+};
+
+const SAFETY_LABELS_EN = { Clear: "Clear", "Safety Hold": "Safety hold", Rejected: "Rejected" };
+const PUBLICATION_LABELS_EN = { Published: "Published", Draft: "Draft", "On Hold": "On hold", Rejected: "Rejected" };
+
+const GRADE_LABELS = pageLang === "en" ? GRADE_LABELS_EN : GRADE_LABELS_TR;
+const SAFETY_LABELS = pageLang === "en" ? SAFETY_LABELS_EN : SAFETY_LABELS_TR;
+const PUBLICATION_LABELS = pageLang === "en" ? PUBLICATION_LABELS_EN : PUBLICATION_LABELS_TR;
 
 export function resolveCategoryKey(categoryValue) {
   if (!categoryValue) return "electronics";
@@ -170,26 +187,26 @@ function initNewListingSurvey() {
     const passport = handleListingSubmit(listingData);
 
     if (previewGradeEl) {
-      previewGradeEl.textContent = GRADE_LABELS_TR[passport.condition_grade] || passport.condition_grade;
+      previewGradeEl.textContent = GRADE_LABELS[passport.condition_grade] || passport.condition_grade;
       previewGradeEl.dataset.grade = passport.condition_grade;
     }
     if (previewSafetyEl) {
-      previewSafetyEl.textContent = SAFETY_LABELS_TR[passport.listing_safety] || passport.listing_safety;
+      previewSafetyEl.textContent = SAFETY_LABELS[passport.listing_safety] || passport.listing_safety;
       previewSafetyEl.dataset.safety = passport.listing_safety;
     }
     if (previewStatusEl) {
-      previewStatusEl.textContent = PUBLICATION_LABELS_TR[passport.publication_status] || passport.publication_status;
+      previewStatusEl.textContent = PUBLICATION_LABELS[passport.publication_status] || passport.publication_status;
       previewStatusEl.dataset.status = passport.publication_status;
     }
     if (previewHintEl) {
       const hints = [];
-      if (!listingData.photos.length) hints.push("Durum notunun kesinleşmesi için fotoğraf ekleyin.");
-      if (!listingData.brand) hints.push("Marka alanını doldurun.");
-      if (!listingData.seller_confirmed) hints.push("Yayınlamak için satıcı beyan onayını işaretleyin.");
-      if (passport.listing_safety === "Safety Hold") hints.push("Güvenlik incelemesi nedeniyle ilan beklemede kaydedilecek.");
-      if (passport.listing_safety === "Rejected") hints.push("Güvenlik ihlali / kontaminasyon şüphesi nedeniyle ilan reddedilecek.");
-      if (passport.condition_grade === "D") hints.push("D notlu ürünler doğrudan yayınlanmaz, inceleme için bekletilir.");
-      previewHintEl.textContent = hints.length ? hints.join(" ") : "İlan yayınlanmaya hazır.";
+      if (!listingData.photos.length) hints.push(t("Durum notunun kesinleşmesi için fotoğraf ekleyin."));
+      if (!listingData.brand) hints.push(t("Marka alanını doldurun."));
+      if (!listingData.seller_confirmed) hints.push(t("Yayınlamak için satıcı beyan onayını işaretleyin."));
+      if (passport.listing_safety === "Safety Hold") hints.push(t("Güvenlik incelemesi nedeniyle ilan beklemede kaydedilecek."));
+      if (passport.listing_safety === "Rejected") hints.push(t("Güvenlik ihlali / kontaminasyon şüphesi nedeniyle ilan reddedilecek."));
+      if (passport.condition_grade === "D") hints.push(t("D notlu ürünler doğrudan yayınlanmaz, inceleme için bekletilir."));
+      previewHintEl.textContent = hints.length ? hints.join(" ") : t("İlan yayınlanmaya hazır.");
     }
 
     if (passportPayloadInput) {
@@ -204,7 +221,7 @@ function initNewListingSurvey() {
   }
 
   function renderForCurrentCategory() {
-    renderConditionQuestions(surveyContainer, categorySelect.value, "tr");
+    renderConditionQuestions(surveyContainer, categorySelect.value, pageLang);
     updatePreview();
   }
 
@@ -230,6 +247,13 @@ function initNewListingSurvey() {
   });
 
   renderForCurrentCategory();
+
+  // Form hatayla geri döndüyse önceki anket yanıtları yeniden işaretlenir.
+  const savedAnswers = JSON.parse(surveyContainer.dataset.answers || "{}");
+  surveyContainer.querySelectorAll("input[type='radio']").forEach((input) => {
+    if (savedAnswers[input.dataset.questionId] === input.value) input.checked = true;
+  });
+  updatePreview();
 }
 
 function initProfileDisputeSummaries() {
@@ -238,7 +262,7 @@ function initProfileDisputeSummaries() {
       exchange_verification: el.dataset.exchangeVerification || "Seller Reported",
       disputed_count: Number(el.dataset.disputedCount || 0)
     };
-    renderProfileDisputeSummary(passport, el, "tr");
+    renderProfileDisputeSummary(passport, el, pageLang);
   });
 }
 
@@ -255,8 +279,8 @@ function initBuyerVerificationPreview() {
     if (noteField) noteField.required = isDisputed;
     if (noteLabel) {
       noteLabel.textContent = isDisputed
-        ? "İtiraz açıklaması (zorunlu)"
-        : "Teslim sonrası not (isteğe bağlı)";
+        ? t("İtiraz açıklaması (zorunlu)")
+        : t("Teslim sonrası not (isteğe bağlı)");
     }
   }
 

@@ -1,47 +1,47 @@
 {% extends "base.html" %}
-{% block title %}İlanlar · CampusShare{% endblock %}
+{% block title %}{{ _('İlanlar') }} · CampusShare{% endblock %}
 {% block content %}
 <section class="catalog-page">
   <header class="catalog-header">
-    <div><span class="campus-label">Kampüs kataloğu</span><h1>İlanlar</h1><p>{{ listings|length }} ürün bulundu</p></div>
-    <a class="catalog-create-link" href="{{ url_for('main.new_listing') }}">+ İlan oluştur</a>
+    <div><span class="campus-label">{{ _('Kampüs kataloğu') }}</span><h1>{{ _('İlanlar') }}</h1><p>{{ _('{n} ürün bulundu', n=listings|length) }}</p></div>
+    <a class="catalog-create-link" href="{{ url_for('main.new_listing') }}">+ {{ _('İlan oluştur') }}</a>
   </header>
 
   <div class="catalog-layout">
     <aside class="catalog-filters">
       <form method="get">
-        <div class="filter-title"><strong>Filtreler</strong>{% if search or selected_categories or selected_exchange_type %}<a href="{{ url_for('main.listings') }}">Temizle</a>{% endif %}</div>
-        <label>Arama<input type="search" name="q" value="{{ search }}" placeholder="Ürün adı"></label>
-        <div class="filter-category-group"><span class="filter-label">Kategori <small>Bir veya daha fazla</small></span>
-          {% for item in categories %}<label class="filter-check"><input type="checkbox" name="category" value="{{ item }}" {% if item in selected_categories %}checked{% endif %}><span>{{ item }}</span></label>{% endfor %}
+        <div class="filter-title"><strong>{{ _('Filtreler') }}</strong>{% if search or selected_categories or selected_exchange_type %}<a href="{{ url_for('main.listings') }}">{{ _('Temizle') }}</a>{% endif %}</div>
+        <label>{{ _('Arama') }}<input type="search" name="q" value="{{ search }}" placeholder="{{ _('Ürün adı') }}"></label>
+        <div class="filter-category-group"><span class="filter-label">{{ _('Kategori') }} <small>{{ _('Bir veya daha fazla') }}</small></span>
+          {% for item in categories %}<label class="filter-check"><input type="checkbox" name="category" value="{{ item }}" {% if item in selected_categories %}checked{% endif %}><span>{{ item|translate }}</span></label>{% endfor %}
         </div>
-        <label>Paylaşım seçeneği
-          <select name="exchange_type"><option value="">Tüm seçenekler</option>{% for item in exchange_types %}<option {% if item == selected_exchange_type %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+        <label>{{ _('Paylaşım seçeneği') }}
+          <select name="exchange_type"><option value="">{{ _('Tüm seçenekler') }}</option>{% for item in exchange_types %}<option value="{{ item }}" {% if item == selected_exchange_type %}selected{% endif %}>{{ item|translate }}</option>{% endfor %}</select>
         </label>
-        <button type="submit">Sonuçları göster</button>
+        <button type="submit">{{ _('Sonuçları göster') }}</button>
       </form>
     </aside>
 
     <div class="catalog-results">
-      <div class="catalog-toolbar"><span>{{ listings|length }} ilan</span><span>En yeni önce</span></div>
+      <div class="catalog-toolbar"><span>{{ _('{n} ilan', n=listings|length) }}</span><span>{{ _('En yeni önce') }}</span></div>
       <div class="market-grid catalog-grid">
         {% for listing in listings %}
           <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
             <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-              {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+              {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category|translate }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
             </div>
             <div class="product-card-body">
-              <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>
+              <div class="product-modes" data-modes="{{ listing.exchange_modes }}">{{ listing.exchange_modes.split('|')|map('translate')|join(' · ') }}</div>
               <h2>{{ listing.title }}</h2>
               <p>{{ listing.description }}</p>
               <div class="product-card-footer">
                 <span>{{ listing.display_name }}</span>
-                {% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong>Fiyat yok</strong>{% endif %}
+                {% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong data-no-price>{{ _('Fiyat yok') }}</strong>{% endif %}
               </div>
             </div>
           </a>
         {% else %}
-          <div class="catalog-empty"><h2>Bu filtrelerle ilan bulunamadı.</h2><p>Filtreleri temizleyerek tekrar deneyebilirsin.</p></div>
+          <div class="catalog-empty"><h2>{{ _('Bu filtrelerle ilan bulunamadı.') }}</h2><p>{{ _('Filtreleri temizleyerek tekrar deneyebilirsin.') }}</p></div>
         {% endfor %}
       </div>
     </div>

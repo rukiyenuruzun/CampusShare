@@ -3,7 +3,7 @@ import tempfile
 
 from flask import Flask
 
-from . import db
+from . import db, i18n
 from .auth import bp as auth_bp
 from .routes import bp
 from .repository import remove_demo_listings, remove_non_agu_listings, seed_firestore
@@ -38,6 +38,7 @@ def create_app(test_config=None):
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     db.init_app(app)
+    i18n.init_app(app)
     app.register_blueprint(auth_bp)
     app.register_blueprint(bp)
 
