@@ -5,6 +5,7 @@ from flask import current_app
 
 from .db import get_db
 from .firebase_service import firestore_client
+from .i18n import gettext as _
 from .passport import parse_json_field, record_buyer_feedback_state
 
 
@@ -111,7 +112,7 @@ def _firestore_listings():
             listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
         )
         listing["owner_email"] = owner.get("email", "")
-        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["display_name"] = owner.get("display_name", _("CampusShare kullanıcısı"))
         listing["is_verified"] = owner.get("is_verified", False)
     return [
         listing for listing in listings
@@ -327,7 +328,7 @@ def get_listing(listing_id):
         listing["categories"] = _categories_for_listing(
             listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
         )
-        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["display_name"] = owner.get("display_name", _("CampusShare kullanıcısı"))
         listing["is_verified"] = owner.get("is_verified", False)
         if not listing.get("images") and (listing.get("image_url") or listing.get("image_filename")):
             listing["images"] = [{
@@ -832,12 +833,12 @@ def _enrich_conversation(conversation):
     buyer = dict(buyer_record) if buyer_record else {}
     seller = dict(seller_record) if seller_record else {}
     item.update({
-        "listing_title": listing.get("title", "İlan"),
+        "listing_title": listing.get("title", _("İlan")),
         "listing_price": listing.get("price"),
         "listing_category": listing.get("category"),
         "exchange_modes": listing.get("exchange_modes", ""),
-        "buyer_name": buyer.get("display_name", "Kullanıcı"),
-        "seller_name": seller.get("display_name", "Kullanıcı"),
+        "buyer_name": buyer.get("display_name", _("Kullanıcı")),
+        "seller_name": seller.get("display_name", _("Kullanıcı")),
     })
     return item
 
@@ -893,7 +894,8 @@ def list_conversations(user_id):
     for conversation in conversations:
         item = _enrich_conversation(conversation)
         messages = conversation_messages(item["id"])
-        item["last_message"] = messages[-1]["body"] if messages else "Konuşma başladı"
+        item["last_message"] = messages[-1]["body"] if messages else _("Konuşma başladı")
+        item["last_message_type"] = messages[-1]["message_type"] if messages else "text"
         results.append(item)
     return results
 
@@ -908,7 +910,7 @@ def conversation_messages(conversation_id):
         messages.sort(key=_timestamp_value)
         for message in messages:
             sender = get_user(message.get("sender_id")) or {}
-            message["sender_name"] = sender.get("display_name", "Kullanıcı")
+            message["sender_name"] = sender.get("display_name", _("Kullanıcı"))
         return messages
     return get_db().execute(
         """

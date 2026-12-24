@@ -1,3 +1,5 @@
+const { t, locale } = window.CampusI18n;
+
 const requestDialog = document.querySelector("#request-dialog");
 
 if (requestDialog) {
@@ -74,12 +76,15 @@ if (listingForm) {
     const limits = priceLimits[categoryInput.value];
     if (!limits) {
       priceInput.removeAttribute("max");
-      priceLimitHint.textContent = "Bu kategori için fiyat ekip kontrolüne gönderilir.";
+      priceLimitHint.textContent = t("Bu kategori için fiyat ekip kontrolüne gönderilir.");
       return;
     }
     priceInput.min = String(limits.minimum);
     priceInput.max = String(limits.maximum);
-    priceLimitHint.textContent = `Bu kategoride izin verilen pilot fiyat aralığı ${limits.minimum.toLocaleString("tr-TR")}–${limits.maximum.toLocaleString("tr-TR")} TL.`;
+    priceLimitHint.textContent = t("Bu kategoride izin verilen pilot fiyat aralığı {min}–{max} TL.", {
+      min: limits.minimum.toLocaleString(locale),
+      max: limits.maximum.toLocaleString(locale)
+    });
   }
 
   function syncPrimaryCategory() {
@@ -123,12 +128,12 @@ if (listingForm) {
       return;
     }
     if (mergedFiles.length > 5) {
-      window.alert("En fazla 5 fotoğraf ekleyebilirsin.");
+      window.alert(t("En fazla 5 fotoğraf ekleyebilirsin."));
       imageInput.value = "";
       return;
     }
     if (mergedFiles.some((file) => file.size > 4 * 1024 * 1024)) {
-      window.alert("Her fotoğraf en fazla 4 MB olabilir.");
+      window.alert(t("Her fotoğraf en fazla 4 MB olabilir."));
       imageInput.value = "";
       return;
     }
@@ -140,7 +145,7 @@ if (listingForm) {
       previewObjectUrls.push(objectUrl);
       const preview = document.createElement("div");
       preview.className = "photo-preview-item";
-      preview.innerHTML = `<img src="${objectUrl}" alt="Seçilen ürün fotoğrafı ${index + 1}"><button type="button" aria-label="Fotoğrafı kaldır">×</button>`;
+      preview.innerHTML = `<img src="${objectUrl}" alt="${t("Seçilen ürün fotoğrafı {n}", { n: index + 1 })}"><button type="button" aria-label="${t("Fotoğrafı kaldır")}">×</button>`;
       preview.querySelector("button").addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -162,7 +167,7 @@ if (listingForm) {
     if (!modeInputs.some((input) => input.checked)) {
       event.preventDefault();
       modeInputs[0].focus();
-      window.alert("En az bir paylaşım seçeneği belirleyin.");
+      window.alert(t("En az bir paylaşım seçeneği belirleyin."));
     }
   });
 
@@ -195,7 +200,7 @@ if (imageLightbox) {
 
   document.querySelectorAll("[data-lightbox-image]").forEach((image) => {
     image.setAttribute("role", "button");
-    image.setAttribute("aria-label", `${image.alt} fotoğrafını büyüt`);
+    image.setAttribute("aria-label", t("{title} fotoğrafını büyüt", { title: image.alt }));
     image.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();

@@ -18,14 +18,11 @@ from PIL import Image, ImageOps
 from werkzeug.utils import secure_filename
 
 from .auth import login_required
+from .i18n import get_language, gettext as _, translate_system
 from .passport import (
-    GRADE_LABELS_TR,
-    PASSPORT_DISCLAIMER_TR,
-    PUBLICATION_LABELS_TR,
-    SAFETY_LABELS_TR,
-    VERIFICATION_LABELS_TR,
+    PASSPORT_LABELS,
     evaluate_listing,
-    format_condition_answers_tr,
+    format_condition_answers,
     get_category_questions,
     map_grade_to_legacy_condition,
     map_publication_to_listing_status,
@@ -97,13 +94,13 @@ def prepare_listing_image(upload):
     safe_name = secure_filename(upload.filename)
     extension = os.path.splitext(safe_name)[1].lower()
     if extension not in ALLOWED_IMAGE_EXTENSIONS:
-        return None, "Fotoğraf JPG, PNG veya WebP formatında olmalıdır."
+        return None, _("Fotoğraf JPG, PNG veya WebP formatında olmalıdır.")
 
     upload.stream.seek(0, os.SEEK_END)
     size = upload.stream.tell()
     upload.stream.seek(0)
     if size > MAX_IMAGE_BYTES:
-        return None, "Her fotoğraf en fazla 4 MB olabilir."
+        return None, _("Her fotoğraf en fazla 4 MB olabilir.")
 
     header = upload.stream.read(12)
     upload.stream.seek(0)
@@ -111,7 +108,7 @@ def prepare_listing_image(upload):
     is_png = header.startswith(b"\x89PNG\r\n\x1a\n")
     is_webp = header.startswith(b"RIFF") and header[8:12] == b"WEBP"
     if not (is_jpeg or is_png or is_webp):
-        return None, "Seçilen dosya geçerli bir görsel değil."
+        return None, _("Seçilen dosya geçerli bir görsel değil.")
 
     return f"{uuid4().hex}{extension}", None
 
@@ -142,7 +139,7 @@ def store_listing_image(upload, image_filename):
         image_bytes = resize_listing_image(upload.stream, extension)
     except Exception:
         current_app.logger.exception("Image resize failed")
-        return None, "Fotoğraf işlenemedi. Lütfen başka bir fotoğraf deneyin."
+        return None, _("Fotoğraf işlenemedi. Lütfen başka bir fotoğraf deneyin.")
 
     if current_app.config.get("IMAGE_BACKEND") == "blob":
         try:
@@ -158,7 +155,7 @@ def store_listing_image(upload, image_filename):
             return blob.url, None
         except Exception:
             current_app.logger.exception("Vercel Blob upload failed")
-            return None, "Fotoğraf bulut depolamaya yüklenemedi. Lütfen tekrar deneyin."
+            return None, _("Fotoğraf bulut depolamaya yüklenemedi. Lütfen tekrar deneyin.")
 
     with open(os.path.join(current_app.config["UPLOAD_FOLDER"], image_filename), "wb") as saved:
         saved.write(image_bytes)
@@ -229,7 +226,9 @@ def new_listing():
         prepared_images = []
         image_error = None
         if len(image_uploads) > MAX_LISTING_IMAGES:
-            image_error = f"En fazla {MAX_LISTING_IMAGES} fotoğraf ekleyebilirsin."
+            image_error = _(
+                "En fazla {n} fotoğraf ekleyebilirsin.", n=MAX_LISTING_IMAGES
+            )
         else:
             for image_upload in image_uploads:
                 image_filename, current_error = prepare_listing_image(image_upload)
@@ -251,30 +250,30 @@ def new_listing():
             price = float(form["price"].replace(",", ".")) if form["price"] else None
         except ValueError:
             price = None
-            error = "Fiyatı geçerli bir sayı olarak girin."
+            error = _("Fiyatı geçerli bir sayı olarak girin.")
 
         price_result = None
         if image_error:
             error = image_error
         elif not error and not all(required_fields):
-            error = "Lütfen zorunlu alanları doldurun."
+            error = _("Lütfen zorunlu alanları doldurun.")
         elif not prepared_images:
-            error = "Durum değerlendirmesi için en az bir ürün fotoğrafı ekleyin."
+            error = _("Durum değerlendirmesi için en az bir ürün fotoğrafı ekleyin.")
         elif not selected_categories or any(category not in FILTER_CATEGORIES for category in selected_categories):
-            error = "Geçerli bir kategori seçin."
+            error = _("Geçerli bir kategori seçin.")
         elif not exchange_modes or any(mode not in EXCHANGE_TYPES for mode in exchange_modes):
-            error = "En az bir geçerli paylaşım seçeneği belirleyin."
+            error = _("En az bir geçerli paylaşım seçeneği belirleyin.")
         elif request.form.get("hygiene_confirmed") != "on":
-            error = "İlan vermek için hijyen rehberini okuyup onaylamalısın."
+            error = _("İlan vermek için hijyen rehberini okuyup onaylamalısın.")
         elif "Satış" in exchange_modes and (price is None or price <= 0):
-            error = "Satış seçeneği için geçerli bir fiyat girin."
+            error = _("Satış seçeneği için geçerli bir fiyat girin.")
 
         if not error and "Satış" in exchange_modes:
             price_result = evaluate_price(
                 primary_category, price, allow_without_comparables=True
             )
             if price_result["blocked"]:
-                error = price_result["price_explanation"]
+                error = translate_system(price_result["price_explanation"])
 
         condition_answers = {}
         if not error:
@@ -286,7 +285,7 @@ def new_listing():
                 if answer in valid_values:
                     condition_answers[qid] = answer
             if len(condition_answers) < len(category_questions):
-                error = "Lütfen durum değerlendirme anketindeki tüm soruları yanıtlayın."
+                error = _("Lütfen durum değerlendirme anketindeki tüm soruları yanıtlayın.")
 
         if "Satış" not in exchange_modes:
             price = None
@@ -379,20 +378,27 @@ def new_listing():
                     ),
                     "status": listing_status,
                 })
-                pub_label = PUBLICATION_LABELS_TR.get(
+                labels = PASSPORT_LABELS[get_language()]
+                pub_label = labels["publication"].get(
                     evaluation["publication_status"], evaluation["publication_status"]
                 )
-                grade_label = GRADE_LABELS_TR.get(
+                grade_label = labels["grade"].get(
                     evaluation["condition_grade"], evaluation["condition_grade"]
                 )
                 if evaluation["publication_status"] == "Published":
                     flash(
-                        f"İlan yayınlandı · Durum notu: {grade_label} ({pub_label}).",
+                        _(
+                            "İlan yayınlandı · Durum notu: {grade} ({status}).",
+                            grade=grade_label, status=pub_label,
+                        ),
                         "success",
                     )
                 else:
                     flash(
-                        f"İlan kaydedildi · Durum notu: {grade_label} · Yayın durumu: {pub_label}.",
+                        _(
+                            "İlan kaydedildi · Durum notu: {grade} · Yayın durumu: {status}.",
+                            grade=grade_label, status=pub_label,
+                        ),
                         "info",
                     )
                 return redirect(url_for("main.listing_detail", listing_id=listing_id))
@@ -419,22 +425,28 @@ def listing_detail(listing_id):
     listing_safety = listing_dict.get("listing_safety") or "Clear"
     publication_status = listing_dict.get("publication_status") or "Published"
     exchange_verification = listing_dict.get("exchange_verification") or "Seller Reported"
+    language = get_language()
+    labels = PASSPORT_LABELS[language]
     passport_view = {
         "grade": passport_grade,
-        "grade_label": GRADE_LABELS_TR.get(passport_grade, listing_dict.get("condition_grade")),
+        "grade_label": labels["grade"].get(
+            passport_grade, _(listing_dict.get("condition_grade"))
+        ),
         "condition_source": listing_dict.get("condition_source") or "Seller Reported",
         "listing_safety": listing_safety,
-        "safety_label": SAFETY_LABELS_TR.get(listing_safety, listing_safety),
+        "safety_label": labels["safety"].get(listing_safety, listing_safety),
         "publication_status": publication_status,
-        "publication_label": PUBLICATION_LABELS_TR.get(publication_status, publication_status),
+        "publication_label": labels["publication"].get(publication_status, publication_status),
         "exchange_verification": exchange_verification,
-        "verification_label": VERIFICATION_LABELS_TR.get(exchange_verification, exchange_verification),
+        "verification_label": labels["verification"].get(exchange_verification, exchange_verification),
         "disputed_count": int(listing_dict.get("disputed_count") or 0),
         "dispute_history": parse_json_field(raw_disputes, []),
         "dispute_notes": listing_dict.get("dispute_notes"),
-        "answers": format_condition_answers_tr(listing_dict["category"], raw_answers),
+        "answers": format_condition_answers(
+            listing_dict["category"], raw_answers, language
+        ),
         "defect_notes": listing_dict.get("defect_notes"),
-        "disclaimer": PASSPORT_DISCLAIMER_TR,
+        "disclaimer": labels["disclaimer"],
     }
     return render_template(
         "listing_detail.html",
@@ -455,11 +467,11 @@ def ask_listing_question(listing_id):
 
     question = request.form.get("question", "").strip()
     if not question:
-        flash("Sorunu yazmadan gönderemezsin.", "error")
+        flash(_("Sorunu yazmadan gönderemezsin."), "error")
     elif len(question) > 500:
-        flash("Soru en fazla 500 karakter olabilir.", "error")
+        flash(_("Soru en fazla 500 karakter olabilir."), "error")
     elif str(listing["owner_id"]) == str(g.user["id"]):
-        flash("Kendi ilanına soru soramazsın.", "error")
+        flash(_("Kendi ilanına soru soramazsın."), "error")
     else:
         add_listing_question(
             listing_id,
@@ -467,7 +479,7 @@ def ask_listing_question(listing_id):
             g.user["display_name"],
             question,
         )
-        flash("Sorun satıcıya iletildi.", "success")
+        flash(_("Sorun satıcıya iletildi."), "success")
 
     return redirect(url_for("main.listing_detail", listing_id=listing_id) + "#questions")
 
@@ -486,12 +498,12 @@ def answer_question(question_id):
 
     answer = request.form.get("answer", "").strip()
     if not answer:
-        flash("Yanıt alanı boş bırakılamaz.", "error")
+        flash(_("Yanıt alanı boş bırakılamaz."), "error")
     elif len(answer) > 500:
-        flash("Yanıt en fazla 500 karakter olabilir.", "error")
+        flash(_("Yanıt en fazla 500 karakter olabilir."), "error")
     else:
         answer_listing_question(question_id, answer)
-        flash("Yanıtın ilanda yayınlandı.", "success")
+        flash(_("Yanıtın ilanda yayınlandı."), "success")
     return redirect(
         url_for("main.listing_detail", listing_id=question["listing_id"]) + "#questions"
     )
@@ -510,16 +522,16 @@ def verify_listing_handover(listing_id):
     note = request.form.get("dispute_note", "").strip()
 
     if feedback_type not in ("Buyer Confirmed", "Disputed"):
-        flash("Geçerli bir doğrulama seçeneği belirleyin.", "error")
+        flash(_("Geçerli bir doğrulama seçeneği belirleyin."), "error")
     elif feedback_type == "Disputed" and not note:
-        flash("İtiraz bildirimi için kısa bir açıklama yazın.", "error")
+        flash(_("İtiraz bildirimi için kısa bir açıklama yazın."), "error")
     else:
         record_listing_buyer_feedback(listing_id, feedback_type, note)
         if feedback_type == "Buyer Confirmed":
-            flash("Teslim sonrası alıcı onayı kaydedildi.", "success")
+            flash(_("Teslim sonrası alıcı onayı kaydedildi."), "success")
         else:
             flash(
-                "İtiraz (Disputed) kaydı eklendi. Orijinal satıcı beyanı notu korunur.",
+                _("İtiraz (Disputed) kaydı eklendi. Orijinal satıcı beyanı notu korunur."),
                 "info",
             )
 
@@ -561,16 +573,16 @@ def add_review(user_id):
             valid_listing = selected_listing
 
     if str(g.user["id"]) == str(user_id):
-        flash("Kendi profiline değerlendirme ekleyemezsin.", "error")
+        flash(_("Kendi profiline değerlendirme ekleyemezsin."), "error")
     elif not comment:
-        flash("Yorum alanını doldurun.", "error")
+        flash(_("Yorum alanını doldurun."), "error")
     elif rating not in range(1, 6):
-        flash("1 ile 5 arasında bir puan seçin.", "error")
+        flash(_("1 ile 5 arasında bir puan seçin."), "error")
     elif listing_id and valid_listing is None:
-        flash("Bu kullanıcıya ait geçerli bir ürün seçin.", "error")
+        flash(_("Bu kullanıcıya ait geçerli bir ürün seçin."), "error")
     else:
         add_user_review(user_id, listing_id, reviewer_name, rating, comment)
-        flash("Değerlendirmen profile eklendi.", "success")
+        flash(_("Değerlendirmen profile eklendi."), "success")
 
     return redirect(url_for("main.profile", user_id=user_id))
 
@@ -586,10 +598,10 @@ def reply_to_review(review_id):
 
     seller_reply = request.form.get("seller_reply", "").strip()
     if not seller_reply:
-        flash("Yanıt alanı boş bırakılamaz.", "error")
+        flash(_("Yanıt alanı boş bırakılamaz."), "error")
     else:
         reply_user_review(review_id, seller_reply)
-        flash("Yanıtın yorumun altına eklendi.", "success")
+        flash(_("Yanıtın yorumun altına eklendi."), "success")
 
     return redirect(url_for("main.profile", user_id=review["reviewed_user_id"]))
 
@@ -612,15 +624,15 @@ def request_listing(listing_id):
     available_modes = set(listing["exchange_modes"].split("|"))
 
     if str(listing["owner_id"]) == str(g.user["id"]):
-        flash("Kendi ilanına talep gönderemezsin.", "error")
+        flash(_("Kendi ilanına talep gönderemezsin."), "error")
     elif request_type not in available_modes:
-        flash("Geçerli bir talep türü seçin.", "error")
+        flash(_("Geçerli bir talep türü seçin."), "error")
     elif request_type == "Ödünç" and not duration:
-        flash("Ödünç alma süresini seçin.", "error")
+        flash(_("Ödünç alma süresini seçin."), "error")
     elif handover_point not in HANDOVER_POINTS:
-        flash("Geçerli bir teslim noktası seçin.", "error")
+        flash(_("Geçerli bir teslim noktası seçin."), "error")
     elif not handover_date or not handover_time:
-        flash("Teslim tarihi ve saat aralığını seçin.", "error")
+        flash(_("Teslim tarihi ve saat aralığını seçin."), "error")
     else:
         create_exchange_request({
             "listing_id": listing_id,
@@ -652,7 +664,7 @@ def request_listing(listing_id):
             f"{receiver_name}, {request_type} talebi gönderdi.",
             url_for("main.messages", conversation_id=conversation_id),
         )
-        flash("Talebin kaydedildi ve ilan sahibine bildirim gönderildi.", "success")
+        flash(_("Talebin kaydedildi ve ilan sahibine bildirim gönderildi."), "success")
 
     return redirect(url_for("main.listing_detail", listing_id=listing_id))
 
@@ -697,9 +709,9 @@ def send_message(conversation_id):
         abort(404)
     body = request.form.get("body", "").strip()
     if not body:
-        flash("Mesaj alanı boş bırakılamaz.", "error")
+        flash(_("Mesaj alanı boş bırakılamaz."), "error")
     elif len(body) > 1000:
-        flash("Mesaj en fazla 1000 karakter olabilir.", "error")
+        flash(_("Mesaj en fazla 1000 karakter olabilir."), "error")
     else:
         add_conversation_message(conversation_id, g.user["id"], body)
         recipient_id = (
@@ -736,7 +748,7 @@ def make_offer(listing_id):
         listing["category"], amount, allow_without_comparables=True
     )
     if price_result["blocked"]:
-        flash(price_result["price_explanation"], "error")
+        flash(translate_system(price_result["price_explanation"]), "error")
         return redirect(url_for("main.listing_detail", listing_id=listing_id))
     conversation_id = get_or_create_conversation(
         listing_id, g.user["id"], listing["owner_id"]
@@ -757,7 +769,7 @@ def make_offer(listing_id):
         f"{g.user['display_name']} {amount:.2f} TL teklif verdi.",
         url_for("main.messages", conversation_id=conversation_id),
     )
-    flash("Teklifin satıcıya gönderildi.", "success")
+    flash(_("Teklifin satıcıya gönderildi."), "success")
     return redirect(url_for("main.messages", conversation_id=conversation_id))
 
 
@@ -782,7 +794,10 @@ def answer_offer(message_id):
         f"{conversation['listing_title']} için teklifin {status_text}.",
         url_for("main.messages", conversation_id=conversation["id"]),
     )
-    flash(f"Teklif {status_text}.", "success")
+    flash(
+        _("Teklif kabul edildi.") if action == "accepted" else _("Teklif reddedildi."),
+        "success",
+    )
     return redirect(url_for("main.messages", conversation_id=conversation["id"]))
 
 

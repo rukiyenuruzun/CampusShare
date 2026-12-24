@@ -16,6 +16,7 @@ from flask import (
 )
 
 from .firebase_service import verify_auth_token
+from .i18n import gettext as _
 from .repository import get_user, upsert_authenticated_user, user_notifications
 
 
@@ -39,7 +40,7 @@ def login_required(view):
     @wraps(view)
     def wrapped_view(**kwargs):
         if g.user is None:
-            flash("Bu işlem için AGÜ hesabınla giriş yapmalısın.", "error")
+            flash(_("Bu işlem için AGÜ hesabınla giriş yapmalısın."), "error")
             return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
         return view(**kwargs)
 
@@ -86,17 +87,17 @@ def create_session():
     payload = request.get_json(silent=True) or {}
     id_token = payload.get("id_token", "")
     if not id_token:
-        return jsonify(error="Oturum anahtarı eksik."), 400
+        return jsonify(error=_("Oturum anahtarı eksik.")), 400
 
     try:
         decoded = verify_auth_token(id_token)
     except Exception:
         current_app.logger.exception("Firebase authentication failed")
-        return jsonify(error="Giriş doğrulanamadı. Lütfen tekrar dene."), 401
+        return jsonify(error=_("Giriş doğrulanamadı. Lütfen tekrar dene.")), 401
 
     email = decoded.get("email", "").casefold()
     if not is_agu_email(email):
-        return jsonify(error="Yalnızca @agu.edu.tr hesapları kullanılabilir."), 403
+        return jsonify(error=_("Yalnızca @agu.edu.tr hesapları kullanılabilir.")), 403
 
     display_name = (decoded.get("name") or email.split("@", 1)[0]).strip()
     user = upsert_authenticated_user(decoded["uid"], email, display_name)
@@ -108,5 +109,5 @@ def create_session():
 @bp.post("/cikis")
 def logout():
     session.clear()
-    flash("Oturumun kapatıldı.", "success")
+    flash(_("Oturumun kapatıldı."), "success")
     return redirect(url_for("main.index"))

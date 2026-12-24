@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="tr">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AGÜ öğrencileri için kampüs içi paylaşım platformu">
+  <meta name="description" content="{{ _('AGÜ öğrencileri için kampüs içi paylaşım platformu') }}">
   <title>{% block title %}CampusShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
@@ -19,18 +20,22 @@
       <span class="brand-mark">C</span>
       <span>CampusShare</span>
     </a>
-    <nav aria-label="Ana menü">
-      <a href="{{ url_for('main.listings') }}">İlanlar</a>
-      <a href="{{ url_for('main.new_listing') }}">İlan ver</a>
-      <a href="{{ url_for('main.hygiene_guide') }}">Hijyen rehberi</a>
+    <nav aria-label="{{ _('Ana menü') }}">
+      <a href="{{ url_for('main.listings') }}">{{ _('İlanlar') }}</a>
+      <a href="{{ url_for('main.new_listing') }}">{{ _('İlan ver') }}</a>
+      <a href="{{ url_for('main.hygiene_guide') }}">{{ _('Hijyen rehberi') }}</a>
       {% if current_user %}
-      <a href="{{ url_for('main.messages') }}">Mesajlar</a>
+      <a href="{{ url_for('main.messages') }}">{{ _('Mesajlar') }}</a>
       <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
-      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">Çıkış</button></form>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">{{ _('Çıkış') }}</button></form>
       {% else %}
-      <a class="nav-login" href="{{ url_for('auth.login') }}">Giriş yap</a>
+      <a class="nav-login" href="{{ url_for('auth.login') }}">{{ _('Giriş yap') }}</a>
       {% endif %}
     </nav>
+    <div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}">
+      <a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}" lang="tr" hreflang="tr" aria-label="Türkçe" rel="nofollow"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a>
+      <a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}" lang="en" hreflang="en" aria-label="English" rel="nofollow"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
+    </div>
     {% if current_user %}
       {% include "_favorites.html" %}
       {% include "_notifications.html" %}
@@ -49,8 +54,8 @@
 
   <main>{% block content %}{% endblock %}</main>
 
-  <dialog class="image-lightbox" data-image-lightbox aria-label="Ürün fotoğrafı">
-    <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="Fotoğrafı kapat">×</button>
+  <dialog class="image-lightbox" data-image-lightbox aria-label="{{ _('Ürün fotoğrafı') }}">
+    <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="{{ _('Fotoğrafı kapat') }}">×</button>
     <figure>
       <img data-lightbox-preview alt="">
       <figcaption data-lightbox-caption></figcaption>
@@ -58,7 +63,7 @@
   </dialog>
 
   <footer>
-    <p>CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için</p>
+    <p>{{ _('CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için') }}</p>
   </footer>
 </body>
 </html>

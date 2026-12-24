@@ -1,120 +1,120 @@
 {% extends "base.html" %}
-{% block title %}Yeni İlan · CampusShare{% endblock %}
+{% block title %}{{ _('Yeni İlan') }} · CampusShare{% endblock %}
 {% block content %}
 <section class="page-header create-header">
-  <p class="eyebrow">Yeni paylaşım</p>
-  <h1>Bir ürün, birden fazla paylaşım yolu.</h1>
-  <p>Ödünç, takas, ücretsiz veya satış seçeneklerinden birden fazlasını birlikte sunabilirsin.</p>
+  <p class="eyebrow">{{ _('Yeni paylaşım') }}</p>
+  <h1>{{ _('Bir ürün, birden fazla paylaşım yolu.') }}</h1>
+  <p>{{ _('Ödünç, takas, ücretsiz veya satış seçeneklerinden birden fazlasını birlikte sunabilirsin.') }}</p>
 </section>
 
 <section class="create-layout section-shell compact-top">
   <form method="post" enctype="multipart/form-data" class="create-form" data-listing-form>
     <section class="form-panel">
-      <div class="form-panel-heading"><span>01</span><div><h2>Ürün bilgileri</h2><p>İlanı anlaşılır ve karşılaştırılabilir hale getir.</p></div></div>
+      <div class="form-panel-heading"><span>01</span><div><h2>{{ _('Ürün bilgileri') }}</h2><p>{{ _('İlanı anlaşılır ve karşılaştırılabilir hale getir.') }}</p></div></div>
       <label class="photo-upload" data-photo-upload>
         <input type="file" name="images" accept="image/jpeg,image/png,image/webp" data-image-input required>
-        <span class="photo-upload-placeholder" data-image-placeholder><strong>Fotoğraf ekle <span class="required-mark">*</span></strong><small>+ ile tek tek ekleyebilirsin · En fazla 5 fotoğraf · Her biri en fazla 4 MB</small></span>
-        <button class="photo-add-button" type="button" data-add-photo>+ Fotoğraf ekle</button>
+        <span class="photo-upload-placeholder" data-image-placeholder><strong>{{ _('Fotoğraf ekle') }} <span class="required-mark">*</span></strong><small>{{ _('+ ile tek tek ekleyebilirsin · En fazla 5 fotoğraf · Her biri en fazla 4 MB') }}</small></span>
+        <button class="photo-add-button" type="button" data-add-photo>+ {{ _('Fotoğraf ekle') }}</button>
         <div class="photo-preview-grid" data-image-previews hidden></div>
       </label>
       <div class="field-grid">
-        <label>İlan başlığı <span class="required-mark">*</span><input name="title" required placeholder="Örn. Bilimsel hesap makinesi"></label>
-        <label>Marka <span class="required-mark">*</span><input name="brand" required placeholder="Örn. Casio, IKEA, Mavi"></label>
+        <label>{{ _('İlan başlığı') }} <span class="required-mark">*</span><input name="title" required placeholder="{{ _('Örn. Bilimsel hesap makinesi') }}"></label>
+        <label>{{ _('Marka') }} <span class="required-mark">*</span><input name="brand" required placeholder="{{ _('Örn. Casio, IKEA, Mavi') }}"></label>
         <div class="category-picker" data-category-picker>
-          <span class="field-label">Kategoriler <span class="required-mark">*</span> <small>Bir veya daha fazla seçebilirsin</small></span>
+          <span class="field-label">{{ _('Kategoriler') }} <span class="required-mark">*</span> <small>{{ _('Bir veya daha fazla seçebilirsin') }}</small></span>
           <input type="hidden" name="category" value="{{ categories[0] }}" data-primary-category>
           <div class="category-option-grid">
             {% for item in categories %}
-            <label class="category-option"><input type="checkbox" name="categories" value="{{ item }}" {% if loop.first %}checked{% endif %}><span>{{ item }}</span></label>
+            <label class="category-option"><input type="checkbox" name="categories" value="{{ item }}" {% if loop.first %}checked{% endif %}><span>{{ item|translate }}</span></label>
             {% endfor %}
           </div>
         </div>
-        <label>Varsayılan teslim noktası <span class="required-mark">*</span><select name="handover_point" required>{% for point in handover_points %}<option>{{ point }}</option>{% endfor %}</select></label>
+        <label>{{ _('Varsayılan teslim noktası') }} <span class="required-mark">*</span><select name="handover_point" required>{% for point in handover_points %}<option value="{{ point }}">{{ point|translate }}</option>{% endfor %}</select></label>
       </div>
       <input type="hidden" name="condition_grade" value="İyi">
       <input type="hidden" name="condition_answers_json" value="{}">
       <input type="hidden" name="passport_payload" value="{}">
-      <label>Açıklama <span class="required-mark">*</span><textarea name="description" rows="4" required placeholder="Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz."></textarea></label>
+      <label>{{ _('Açıklama') }} <span class="required-mark">*</span><textarea name="description" rows="4" required placeholder="{{ _('Ürünün işlevini, eksiklerini ve kullanım koşullarını yaz.') }}"></textarea></label>
     </section>
 
     <section class="form-panel survey-panel">
-      <div class="form-panel-heading"><span>02</span><div><h2>Durum ve Güvenlik Anketi</h2><p>Seçtiğin kategoriye göre 5 kısa soruyu yanıtla; durum notun otomatik hesaplanır.</p></div></div>
+      <div class="form-panel-heading"><span>02</span><div><h2>{{ _('Durum ve Güvenlik Anketi') }}</h2><p>{{ _('Seçtiğin kategoriye göre 5 kısa soruyu yanıtla; durum notun otomatik hesaplanır.') }}</p></div></div>
 
       <div class="survey-questions" data-condition-survey></div>
 
       <div class="safety-box">
-        <strong>Güvenlik Beyanı</strong>
+        <strong>{{ _('Güvenlik Beyanı') }}</strong>
         <label class="checkbox-row">
           <input type="checkbox" name="safety_prohibited">
-          <span>Yasaklı ürün, ciddi güvenlik riski veya kimyasal/biyolojik kontaminasyon şüphesi var (Red).</span>
+          <span>{{ _('Yasaklı ürün, ciddi güvenlik riski veya kimyasal/biyolojik kontaminasyon şüphesi var (Red).') }}</span>
         </label>
         <label class="checkbox-row">
           <input type="checkbox" name="safety_hazard">
-          <span>Güvenlik / temizlik / çalışma durumu konusunda emin değilim (Güvenlik Bekletme).</span>
+          <span>{{ _('Güvenlik / temizlik / çalışma durumu konusunda emin değilim (Güvenlik Bekletme).') }}</span>
         </label>
       </div>
 
-      <label>Kusur veya ek durum notu <span class="optional">İsteğe bağlı</span>
-        <textarea name="defect_notes" rows="2" placeholder="Çizik, eksik aksesuar veya batarya detayı gibi bilgileri buraya yazabilirsin."></textarea>
+      <label>{{ _('Kusur veya ek durum notu') }} <span class="optional">{{ _('İsteğe bağlı') }}</span>
+        <textarea name="defect_notes" rows="2" placeholder="{{ _('Çizik, eksik aksesuar veya batarya detayı gibi bilgileri buraya yazabilirsin.') }}"></textarea>
       </label>
 
       <label class="checkbox-row confirm-row">
         <input type="checkbox" name="seller_confirmed" checked>
-        <span><strong>Satıcı Beyan Onayı:</strong> Verdiğim durum ve güvenlik bilgilerinin doğru olduğunu onaylıyorum.</span>
+        <span><strong>{{ _('Satıcı Beyan Onayı:') }}</strong> {{ _('Verdiğim durum ve güvenlik bilgilerinin doğru olduğunu onaylıyorum.') }}</span>
       </label>
 
       <label class="checkbox-row confirm-row">
         <input type="checkbox" name="hygiene_confirmed" required>
-        <span><strong>Hijyen Onayı <span class="required-mark">*</span>:</strong> <a href="{{ url_for('main.hygiene_guide') }}" target="_blank">Hijyen rehberini</a> okudum, ürünü temizledim ve paylaşılmaması gereken ürünler arasında olmadığını onaylıyorum.</span>
+        <span><strong>{{ _('Hijyen Onayı') }} <span class="required-mark">*</span>:</strong> {% if lang == 'en' %}I have read the <a href="{{ url_for('main.hygiene_guide') }}" target="_blank">hygiene guide</a>, cleaned the item, and confirm that it is not one of the items that must not be shared.{% else %}<a href="{{ url_for('main.hygiene_guide') }}" target="_blank">Hijyen rehberini</a> okudum, ürünü temizledim ve paylaşılmaması gereken ürünler arasında olmadığını onaylıyorum.{% endif %}</span>
       </label>
 
       <div class="passport-live-preview" aria-live="polite">
         <div class="passport-preview-grid">
-          <div><span>Durum Notu</span><strong data-preview-grade>Beklemede</strong></div>
-          <div><span>Güvenlik Durumu</span><strong data-preview-safety>Temiz</strong></div>
-          <div><span>Yayın Durumu</span><strong data-preview-status>Taslak</strong></div>
+          <div><span>{{ _('Durum Notu') }}</span><strong data-preview-grade>{% if lang == 'en' %}Pending{% else %}Beklemede{% endif %}</strong></div>
+          <div><span>{{ _('Güvenlik Durumu') }}</span><strong data-preview-safety>{{ _('Temiz') }}</strong></div>
+          <div><span>{{ _('Yayın Durumu') }}</span><strong data-preview-status>{{ _('Taslak') }}</strong></div>
         </div>
         <p class="passport-preview-hint" data-preview-hint></p>
-        <small class="passport-disclaimer">Satıcı beyanına dayalı durum/güvenlik bildirimidir; profesyonel veya laboratuvar sertifikasyonu değildir.</small>
+        <small class="passport-disclaimer">{{ _('Satıcı beyanına dayalı durum/güvenlik bildirimidir; profesyonel veya laboratuvar sertifikasyonu değildir.') }}</small>
       </div>
     </section>
 
     <section class="form-panel">
-      <div class="form-panel-heading"><span>03</span><div><h2>Paylaşım seçenekleri</h2><p>Birden fazla seçenek seçebilirsin.</p></div></div>
-      <label class="select-all-modes"><input type="checkbox" data-select-all-modes><span><strong>Fiyatsız seçeneklerin tümünü aç</strong><small>Ödünç + takas + ücretsiz</small></span></label>
+      <div class="form-panel-heading"><span>03</span><div><h2>{{ _('Paylaşım seçenekleri') }}</h2><p>{{ _('Birden fazla seçenek seçebilirsin.') }}</p></div></div>
+      <label class="select-all-modes"><input type="checkbox" data-select-all-modes><span><strong>{{ _('Fiyatsız seçeneklerin tümünü aç') }}</strong><small>{{ _('Ödünç + takas + ücretsiz') }}</small></span></label>
       <div class="mode-card-grid">
-        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ödünç"><span><b>↻</b><strong>Ödünç</strong><small>Belirli süre sonra geri alınır</small></span></label>
-        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Takas"><span><b>⇄</b><strong>Takas</strong><small>Başka bir ürünle değiştirilebilir</small></span></label>
-        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ücretsiz"><span><b>♡</b><strong>Ücretsiz</strong><small>Kalıcı olarak karşılıksız paylaşılır</small></span></label>
-        <label class="mode-card sale-mode"><input type="checkbox" name="exchange_modes" value="Satış" data-sale-mode><span><b>₺</b><strong>Satış</strong><small>Kampüs içinde uygun fiyatla devredilir</small></span></label>
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ödünç"><span><b>↻</b><strong>{{ _('Ödünç') }}</strong><small>{{ _('Belirli süre sonra geri alınır') }}</small></span></label>
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Takas"><span><b>⇄</b><strong>{{ _('Takas') }}</strong><small>{{ _('Başka bir ürünle değiştirilebilir') }}</small></span></label>
+        <label class="mode-card"><input type="checkbox" name="exchange_modes" value="Ücretsiz"><span><b>♡</b><strong>{{ _('Ücretsiz') }}</strong><small>{{ _('Kalıcı olarak karşılıksız paylaşılır') }}</small></span></label>
+        <label class="mode-card sale-mode"><input type="checkbox" name="exchange_modes" value="Satış" data-sale-mode><span><b>₺</b><strong>{{ _('Satış') }}</strong><small>{{ _('Kampüs içinde uygun fiyatla devredilir') }}</small></span></label>
       </div>
 
       <div class="price-governance-panel" data-price-panel data-price-limits='{{ price_limits|tojson }}' hidden>
-        <div class="price-panel-title"><div><span class="status-dot"></span><strong>Fiyat yönetimi prototipi</strong></div><small>Manuel inceleme</small></div>
+        <div class="price-panel-title"><div><span class="status-dot"></span><strong>{{ _('Fiyat yönetimi prototipi') }}</strong></div><small>{{ _('Manuel inceleme') }}</small></div>
         <div class="field-grid">
-          <label>Satış fiyatı (TL)<input type="number" name="price" min="1" step="0.01" placeholder="Örn. 250" data-price-input></label>
-          <label>Fiyat açıklaması <span class="optional">İsteğe bağlı</span><input name="price_explanation" placeholder="Garanti, aksesuar veya özel durum"></label>
+          <label>{{ _('Satış fiyatı (TL)') }}<input type="number" name="price" min="1" step="0.01" placeholder="{{ _('Örn. 250') }}" data-price-input></label>
+          <label>{{ _('Fiyat açıklaması') }} <span class="optional">{{ _('İsteğe bağlı') }}</span><input name="price_explanation" placeholder="{{ _('Garanti, aksesuar veya özel durum') }}"></label>
         </div>
         <p class="price-limit-hint" data-price-limit-hint></p>
-        <p>Kategori sınırı sunucuda zorunlu olarak uygulanır. En az 5 doğrulanmış benzer işlem oluştuğunda medyan referans fiyat ve dinamik üst sınır da devreye girer.</p>
+        <p>{{ _('Kategori sınırı sunucuda zorunlu olarak uygulanır. En az 5 doğrulanmış benzer işlem oluştuğunda medyan referans fiyat ve dinamik üst sınır da devreye girer.') }}</p>
       </div>
     </section>
 
     <section class="form-panel">
-      <div class="form-panel-heading"><span>04</span><div><h2>ReUse Passport Lite</h2><p>Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.</p></div></div>
-      <label>Malzeme ve kullanım ömrü sonu önerisi <span class="required-mark">*</span><textarea name="material_tip" rows="3" required placeholder="Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz."></textarea></label>
+      <div class="form-panel-heading"><span>04</span><div><h2>ReUse Passport Lite</h2><p>{{ _('Ürünün sonraki kullanımını ve doğru bertarafını kolaylaştır.') }}</p></div></div>
+      <label>{{ _('Malzeme ve kullanım ömrü sonu önerisi') }} <span class="required-mark">*</span><textarea name="material_tip" rows="3" required placeholder="{{ _('Ana malzemeleri ve ürün artık kullanılamadığında ne yapılacağını yaz.') }}"></textarea></label>
     </section>
 
     <div class="publish-bar">
-      <div><strong>İlanı yayınlamaya hazır mısın?</strong><span>Seçenekleri daha sonra profilinden güncelleyebilirsin.</span></div>
-      <button class="button primary" type="submit">İlanı yayınla</button>
+      <div><strong>{{ _('İlanı yayınlamaya hazır mısın?') }}</strong><span>{{ _('Seçenekleri daha sonra profilinden güncelleyebilirsin.') }}</span></div>
+      <button class="button primary" type="submit">{{ _('İlanı yayınla') }}</button>
     </div>
   </form>
 
   <aside class="create-guide">
     <span class="guide-icon">✓</span>
-    <h2>Daha güvenilir ilan</h2>
-    <ul><li>Birden fazla paylaşım seçeneği sun</li><li>Ürün durumunu gerçekçi belirt</li><li>Satış varsa fiyat gerekçesini açıkla</li><li>Kamusal teslim noktası kullan</li></ul>
+    <h2>{{ _('Daha güvenilir ilan') }}</h2>
+    <ul><li>{{ _('Birden fazla paylaşım seçeneği sun') }}</li><li>{{ _('Ürün durumunu gerçekçi belirt') }}</li><li>{{ _('Satış varsa fiyat gerekçesini açıkla') }}</li><li>{{ _('Kamusal teslim noktası kullan') }}</li></ul>
   </aside>
 </section>
 {% endblock %}

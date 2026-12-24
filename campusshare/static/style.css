@@ -30,6 +30,11 @@ nav a:hover { color: var(--ink); border-bottom-color: var(--green); }
 .nav-logout button { padding: 7px 0; border: 0; border-bottom: 1px solid transparent; color: var(--muted); background: transparent; cursor: pointer; font-weight: 650; }
 .nav-logout button:hover { color: var(--ink); border-bottom-color: var(--green); }
 
+.lang-switch { display: flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: white; font-size: .76rem; font-weight: 750; }
+.lang-switch a { padding: 5px 9px; border-radius: 6px; color: var(--muted); }
+.lang-switch a:hover { color: var(--ink); }
+.lang-switch a[aria-current] { color: white; background: var(--green-dark); }
+
 .hero { padding: 78px 6vw 56px; display: grid; grid-template-columns: 1.3fr .8fr; gap: 8vw; align-items: center; background: radial-gradient(circle at 75% 15%, #d9eee2 0, transparent 32%); }
 .hero h1, .page-header h1 { max-width: 800px; font-size: clamp(2.7rem, 6vw, 5.5rem); line-height: .98; letter-spacing: -.065em; margin: 12px 0 24px; }
 .hero-copy { max-width: 670px; font-size: 1.15rem; color: var(--muted); }
@@ -603,4 +608,30 @@ footer { padding: 28px 6vw; color: var(--muted); border-top: 1px solid var(--lin
   .passport-preview-grid { grid-template-columns: 1fr; }
   .passport-answer-list li { flex-direction: column; gap: 4px; }
   .passport-answer-list b { text-align: left; }
+}
+
+/* Dil seçici eklendikten sonra üst menünün dar ekranlara sığması */
+@media (min-width: 681px) and (max-width: 1180px) {
+  header.site-header { padding-left: 24px; padding-right: 24px; }
+  header.site-header nav { gap: 16px; font-size: .88rem; }
+  header.site-header nav a, header.site-header nav button { white-space: nowrap; }
+}
+@media (min-width: 681px) and (max-width: 980px) {
+  header.site-header { flex-wrap: wrap; row-gap: 0; padding-top: 12px; }
+  header.site-header .brand { margin-right: auto; }
+  header.site-header nav { order: 5; width: 100%; margin: 0; }
+  header.site-header nav a { padding: 14px 0 12px; }
+  header.site-header nav .nav-login { margin: 6px 0; padding: 7px 12px; }
+}
+@media (max-width: 680px) {
+  header.site-header { column-gap: 0; }
+  header.site-header .brand { gap: 8px; font-size: 1rem; }
+  .lang-switch { padding: 2px; }
+  .lang-switch a { padding: 5px 7px; }
+}
+@media (max-width: 370px) {
+  header.site-header .brand { gap: 6px; font-size: .9rem; }
+  header.site-header .brand-mark { width: 30px; height: 30px; }
+  header.site-header .fav-trigger, header.site-header .notif-wrap { margin-left: 5px; }
+  .lang-switch a { padding: 5px; }
 }

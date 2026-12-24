@@ -1,28 +1,28 @@
 <div class="notif-wrap" data-notif-wrap>
-  <button type="button" class="notif-trigger" aria-label="Bildirimler" aria-expanded="false" aria-controls="notif-panel" data-notif-trigger>
+  <button type="button" class="notif-trigger" aria-label="{{ _('Bildirimler') }}" aria-expanded="false" aria-controls="notif-panel" data-notif-trigger>
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
       <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
     </svg>
     <span class="notif-badge" data-notif-badge {% if not unread_notification_count %}hidden{% endif %}>{{ unread_notification_count }}</span>
   </button>
-  <section id="notif-panel" class="notif-panel" aria-label="Bildirim listesi" data-notif-panel hidden>
+  <section id="notif-panel" class="notif-panel" aria-label="{{ _('Bildirim listesi') }}" data-notif-panel hidden>
     <div class="notif-panel-head">
-      <div><strong>Bildirimler</strong><small>Hesabındaki gelişmeler</small></div>
-      <button type="button" class="notif-mark-all" data-notif-mark-all data-url="{{ url_for('main.read_all_notifications') }}" {% if not unread_notification_count %}disabled{% endif %}>Tümünü okundu yap</button>
+      <div><strong>{{ _('Bildirimler') }}</strong><small>{{ _('Hesabındaki gelişmeler') }}</small></div>
+      <button type="button" class="notif-mark-all" data-notif-mark-all data-url="{{ url_for('main.read_all_notifications') }}" {% if not unread_notification_count %}disabled{% endif %}>{{ _('Tümünü okundu yap') }}</button>
     </div>
     <div class="notif-list" data-notif-list>
       {% for notification in user_notifications %}
       <a href="{{ notification.target_url }}" class="notif-item{% if not notification.is_read %} is-unread{% endif %}" data-notif-id="{{ notification.id }}" data-read-url="{{ url_for('main.read_notification', notification_id=notification.id) }}">
         <span class="notif-dot" aria-hidden="true"></span>
         <div class="notif-body">
-          <strong>{{ notification.title }}</strong>
-          <p>{{ notification.body }}</p>
-          <time>{% if notification.is_read %}Okundu{% else %}Yeni{% endif %}</time>
+          <strong>{{ notification.title|translate_system }}</strong>
+          <p>{{ notification.body if notification.notification_type == 'message' else notification.body|translate_system }}</p>
+          <time>{% if notification.is_read %}{{ _('Okundu') }}{% else %}{{ _('Yeni') }}{% endif %}</time>
         </div>
       </a>
       {% endfor %}
     </div>
-    <p class="notif-empty" data-notif-empty {% if user_notifications %}hidden{% endif %}>Yeni bildirimin yok.</p>
+    <p class="notif-empty" data-notif-empty {% if user_notifications %}hidden{% endif %}>{{ _('Yeni bildirimin yok.') }}</p>
   </section>
 </div>
