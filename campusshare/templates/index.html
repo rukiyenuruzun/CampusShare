@@ -2,46 +2,46 @@
 {% block content %}
 <section class="market-intro">
   <div class="market-intro-copy">
-    <span class="campus-label">AGÜ kampüs topluluğu</span>
-    <h1>Kampüste ihtiyacın olanı bul.</h1>
-    <p>Öğrencilerden ödünç al, takas et, ücretsiz edin veya uygun fiyatla satın al.</p>
+    <span class="campus-label">{{ _('AGÜ kampüs topluluğu') }}</span>
+    <h1>{{ _('Kampüste ihtiyacın olanı bul.') }}</h1>
+    <p>{{ _('Öğrencilerden ödünç al, takas et, ücretsiz edin veya uygun fiyatla satın al.') }}</p>
     <form class="market-search" action="{{ url_for('main.listings') }}" method="get">
-      <label class="sr-only" for="home-search">Ürün ara</label>
-      <input id="home-search" type="search" name="q" placeholder="Kitap, hesap makinesi, yurt eşyası ara">
-      <button type="submit">Ara</button>
+      <label class="sr-only" for="home-search">{{ _('Ürün ara') }}</label>
+      <input id="home-search" type="search" name="q" placeholder="{{ _('Kitap, hesap makinesi, yurt eşyası ara') }}">
+      <button type="submit">{{ _('Ara') }}</button>
     </form>
-    <div class="category-links" aria-label="Popüler kategoriler">
-      <span>Popüler:</span>
-      <a href="{{ url_for('main.listings', category='Kitaplar') }}">Kitaplar</a>
-      <a href="{{ url_for('main.listings', category='Elektronik') }}">Elektronik</a>
-      <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}">Ev ve yurt eşyaları</a>
+    <div class="category-links" aria-label="{{ _('Popüler kategoriler') }}">
+      <span>{{ _('Popüler:') }}</span>
+      <a href="{{ url_for('main.listings', category='Kitaplar') }}">{{ _('Kitaplar') }}</a>
+      <a href="{{ url_for('main.listings', category='Elektronik') }}">{{ _('Elektronik') }}</a>
+      <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}">{{ _('Ev ve yurt eşyaları') }}</a>
     </div>
   </div>
-  <aside class="market-summary" aria-label="CampusShare özeti">
-    <div><strong>{{ stats.listing_count }}</strong><span>aktif ilan</span></div>
-    <div><strong>{{ stats.category_count }}</strong><span>kategori</span></div>
-    <div><strong>{{ stats.reuse_count }}</strong><span>yeniden kullanım</span></div>
+  <aside class="market-summary" aria-label="{{ _('CampusShare özeti') }}">
+    <div><strong>{{ stats.listing_count }}</strong><span>{{ _('aktif ilan', n=stats.listing_count) }}</span></div>
+    <div><strong>{{ stats.category_count }}</strong><span>{{ _('kategori', n=stats.category_count) }}</span></div>
+    <div><strong>{{ stats.reuse_count }}</strong><span>{{ _('yeniden kullanım', n=stats.reuse_count) }}</span></div>
   </aside>
 </section>
 
 <section class="market-section">
   <div class="market-section-heading">
-    <div><h2>Yeni ilanlar</h2><p>Son eklenen kampüs paylaşımları</p></div>
-    <a href="{{ url_for('main.listings') }}">Tüm ilanlar</a>
+    <div><h2>{{ _('Yeni ilanlar') }}</h2><p>{{ _('Son eklenen kampüs paylaşımları') }}</p></div>
+    <a href="{{ url_for('main.listings') }}">{{ _('Tüm ilanlar') }}</a>
   </div>
   <div class="market-grid">
     {% for listing in featured %}
       <a class="product-card" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">
         <div class="product-media category-{{ listing.category|lower|replace(' ', '-')|replace('ı', 'i')|replace('ş', 's') }}">
-          {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
+          {% if listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing.title }}" loading="lazy">{% elif listing.image_filename %}<img src="{{ url_for('main.uploaded_file', filename=listing.image_filename) }}" alt="{{ listing.title }}" loading="lazy">{% else %}<span>{{ listing.category|translate }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
         </div>
         <div class="product-card-body">
-          <div class="product-modes">{{ listing.exchange_modes.split('|')|join(' · ') }}</div>
+          <div class="product-modes" data-modes="{{ listing.exchange_modes }}">{{ listing.exchange_modes.split('|')|map('translate')|join(' · ') }}</div>
           <h3>{{ listing.title }}</h3>
           <p>{{ listing.description }}</p>
           <div class="product-card-footer">
             <span>{{ listing.display_name }}</span>
-            {% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong>Fiyat yok</strong>{% endif %}
+            {% if listing.price %}<strong>{{ "%.0f"|format(listing.price) }} TL</strong>{% else %}<strong data-no-price>{{ _('Fiyat yok') }}</strong>{% endif %}
           </div>
         </div>
       </a>
@@ -50,7 +50,7 @@
 </section>
 
 <section class="market-cta">
-  <div><h2>Kullanmadığın bir ürün mü var?</h2><p>Tek ilanda ödünç, takas, ücretsiz ve satış seçeneklerini birlikte sunabilirsin.</p></div>
-  <a href="{{ url_for('main.new_listing') }}">İlan oluştur</a>
+  <div><h2>{{ _('Kullanmadığın bir ürün mü var?') }}</h2><p>{{ _('Tek ilanda ödünç, takas, ücretsiz ve satış seçeneklerini birlikte sunabilirsin.') }}</p></div>
+  <a href="{{ url_for('main.new_listing') }}">{{ _('İlan oluştur') }}</a>
 </section>
 {% endblock %}

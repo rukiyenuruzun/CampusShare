@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
+const { t } = window.CampusI18n;
 const config = JSON.parse(document.querySelector("#firebase-config").textContent);
 const nextUrl = document.querySelector("[data-auth-next]").dataset.authNext;
 const message = document.querySelector("[data-auth-message]");
@@ -23,13 +24,13 @@ function isAguEmail(email) {
 
 function readableError(error) {
   const messages = {
-    "auth/email-already-in-use": "Bu e-posta adresiyle daha önce kayıt olunmuş.",
-    "auth/invalid-credential": "E-posta adresi veya şifre hatalı.",
-    "auth/invalid-email": "Geçerli bir AGÜ e-posta adresi gir.",
-    "auth/weak-password": "Daha güçlü bir şifre belirle.",
-    "auth/too-many-requests": "Çok fazla deneme yapıldı. Biraz sonra tekrar dene.",
+    "auth/email-already-in-use": t("Bu e-posta adresiyle daha önce kayıt olunmuş."),
+    "auth/invalid-credential": t("E-posta adresi veya şifre hatalı."),
+    "auth/invalid-email": t("Geçerli bir AGÜ e-posta adresi gir."),
+    "auth/weak-password": t("Daha güçlü bir şifre belirle."),
+    "auth/too-many-requests": t("Çok fazla deneme yapıldı. Biraz sonra tekrar dene."),
   };
-  return messages[error.code] || "İşlem tamamlanamadı. Lütfen tekrar dene.";
+  return messages[error.code] || t("İşlem tamamlanamadı. Lütfen tekrar dene.");
 }
 
 document.querySelectorAll("[data-auth-tab]").forEach((button) => {
@@ -46,7 +47,7 @@ document.querySelector("[data-auth-form='register']").addEventListener("submit",
   const form = event.currentTarget;
   const email = form.elements.email.value.trim().toLowerCase();
   if (!isAguEmail(email)) {
-    showMessage("Kayıt için @agu.edu.tr uzantılı e-posta adresi kullanmalısın.");
+    showMessage(t("Kayıt için @agu.edu.tr uzantılı e-posta adresi kullanmalısın."));
     return;
   }
 
@@ -75,7 +76,7 @@ document.querySelector("[data-auth-form='login']").addEventListener("submit", as
   const form = event.currentTarget;
   const email = form.elements.email.value.trim().toLowerCase();
   if (!isAguEmail(email)) {
-    showMessage("Yalnızca @agu.edu.tr hesabıyla giriş yapabilirsin.");
+    showMessage(t("Yalnızca @agu.edu.tr hesabıyla giriş yapabilirsin."));
     return;
   }
 

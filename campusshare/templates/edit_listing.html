@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _('İlanı düzenle') }} · CampusShare{% endblock %}
+{% block content %}
+<section class="page-header create-header">
+  <p class="eyebrow">{{ listing.title }}</p>
+  <h1>{{ _('İlanı düzenle') }}</h1>
+  <p>{{ _('Fotoğraf, kategori ve durum anketi sonradan değiştirilemez. Bunlar için yeni bir ilan oluştur.') }}</p>
+</section>
+
+<section class="section-shell compact-top edit-shell">
+  <form method="post" class="create-form edit-form" data-edit-form>
+    <section class="form-panel">
+      <label><span class="label-text">{{ _('İlan başlığı') }} <span class="required-mark">*</span></span><input name="title" required value="{{ form.title }}"></label>
+      <label><span class="label-text">{{ _('Marka') }} <span class="required-mark">*</span></span><input name="brand" required value="{{ form.brand }}"></label>
+      <label><span class="label-text">{{ _('Açıklama') }} <span class="required-mark">*</span></span><textarea name="description" rows="4" required>{{ form.description }}</textarea></label>
+      <label><span class="label-text">{{ _('Varsayılan teslim noktası') }} <span class="required-mark">*</span></span><select name="handover_point" required>{% for point in handover_points %}<option value="{{ point }}"{% if point == form.handover_point %} selected{% endif %}>{{ point|translate }}</option>{% endfor %}</select></label>
+      <label><span class="label-text">{{ _('Kusur veya ek durum notu') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span><textarea name="defect_notes" rows="2">{{ form.defect_notes }}</textarea></label>
+      <label><span class="label-text">{{ _('Malzeme ve kullanım ömrü sonu önerisi') }} <span class="required-mark">*</span></span><textarea name="material_tip" rows="3" required>{{ form.material_tip }}</textarea></label>
+      <fieldset class="edit-modes">
+        <legend>{{ _('Paylaşım seçenekleri') }}</legend>
+        {% for mode in exchange_types %}
+        <label class="category-option"><input type="checkbox" name="exchange_modes" value="{{ mode }}"{% if mode in form.exchange_modes %} checked{% endif %}><span>{{ mode|translate }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <div class="field-grid" data-edit-price>
+        <label><span class="label-text">{{ _('Satış fiyatı (TL)') }}</span><input type="number" name="price" min="{{ price_limit.minimum if price_limit else 1 }}"{% if price_limit %} max="{{ price_limit.maximum }}"{% endif %} step="0.01" value="{{ form.price }}"></label>
+        <label><span class="label-text">{{ _('Fiyat açıklaması') }} <span class="optional">{{ _('İsteğe bağlı') }}</span></span><input name="price_explanation" value="{{ form.price_explanation }}"></label>
+      </div>
+    </section>
+    <div class="edit-buttons">
+      <a class="button secondary" href="{{ url_for('main.listing_detail', listing_id=listing.id) }}">{{ _('Vazgeç') }}</a>
+      <button class="button primary" type="submit">{{ _('Değişiklikleri kaydet') }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

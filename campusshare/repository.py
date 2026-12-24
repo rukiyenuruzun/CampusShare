@@ -5,6 +5,7 @@ from flask import current_app
 
 from .db import get_db
 from .firebase_service import firestore_client
+from .i18n import gettext as _
 from .passport import parse_json_field, record_buyer_feedback_state
 
 
@@ -45,6 +46,13 @@ def remove_non_agu_listings():
         database.execute(f"DELETE FROM listings WHERE id IN ({placeholders})", listing_ids)
     database.commit()
 
+
+EDITABLE_COLUMNS = {
+    "title", "brand", "description", "exchange_type", "material_tip",
+    "handover_point", "defect_notes", "price", "price_explanation", "price_status",
+    "price_governance_explanation", "price_reason_code", "reference_price",
+    "price_ceiling", "status",
+}
 
 DEMO_LISTING_TITLES = {
     "hesap makinesi",
@@ -111,7 +119,7 @@ def _firestore_listings():
             listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
         )
         listing["owner_email"] = owner.get("email", "")
-        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["display_name"] = owner.get("display_name", _("CampusShare kullanıcısı"))
         listing["is_verified"] = owner.get("is_verified", False)
     return [
         listing for listing in listings
@@ -211,25 +219,33 @@ def find_listings(search="", category="", exchange_type=""):
     return _with_categories(get_db().execute(query, parameters).fetchall())
 
 
+# Eski ilanlarda kullanılan kategori adları güncel karşılıklarıyla gösterilir.
+CATEGORY_ALIASES = {"Kitap": "Kitaplar", "Yurt Eşyası": "Ev ve Yurt Eşyaları"}
+
+
+def guess_legacy_categories(category, title=""):
+    """Kategori listesi hiç kaydedilmemiş eski ilanlar için tahmin yapar."""
+    title_lower = (title or "").casefold()
+    if "redbull" in title_lower or "red bull" in title_lower:
+        return ["Mutfak"]
+    if "koltuk" in title_lower:
+        return ["Ev ve Yurt Eşyaları"]
+    if any(term in title_lower for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
+        return ["Akademik ve Teknik Malzemeler"]
+    if category == "Kitap" or ("kitap" in title_lower and "kitaplık" not in title_lower):
+        return ["Kitaplar", "Akademik ve Teknik Malzemeler"]
+    return [CATEGORY_ALIASES.get(category, category)]
+
+
 def _categories_for_listing(category, categories_json=None, title=""):
     try:
         categories = json.loads(categories_json or "[]")
     except (TypeError, json.JSONDecodeError):
         categories = []
     if not isinstance(categories, list) or not categories:
-        categories = [category]
-    title_lower = (title or "").casefold()
-    if "redbull" in title_lower or "red bull" in title_lower:
-        categories = ["Mutfak"]
-    elif "koltuk" in title_lower:
-        categories = ["Ev ve Yurt Eşyaları"]
-    elif any(term in title_lower for term in ("lab önlüğ", "laboratuvar önlüğ", "lab gözlüğ", "laboratuvar gözlüğ")):
-        categories = ["Akademik ve Teknik Malzemeler"]
-    elif "kitap" in title_lower or category == "Kitap":
-        categories = ["Kitaplar", "Akademik ve Teknik Malzemeler"]
-    elif category == "Yurt Eşyası":
-        categories = ["Ev ve Yurt Eşyaları"]
-    return list(dict.fromkeys(categories))
+        return guess_legacy_categories(category, title)
+    # Satıcının seçtiği kategoriler başlığa bakılarak değiştirilmez.
+    return list(dict.fromkeys(CATEGORY_ALIASES.get(item, item) for item in categories))
 
 
 def _listing_categories(data):
@@ -327,7 +343,7 @@ def get_listing(listing_id):
         listing["categories"] = _categories_for_listing(
             listing.get("category"), json.dumps(categories, ensure_ascii=False), listing.get("title")
         )
-        listing["display_name"] = owner.get("display_name", "CampusShare kullanıcısı")
+        listing["display_name"] = owner.get("display_name", _("CampusShare kullanıcısı"))
         listing["is_verified"] = owner.get("is_verified", False)
         if not listing.get("images") and (listing.get("image_url") or listing.get("image_filename")):
             listing["images"] = [{
@@ -367,6 +383,33 @@ def get_listing(listing_id):
             "filename": listing.get("image_filename"),
         }]
     return listing
+
+
+def update_listing(listing_id, changes):
+    """İlanın verilen alanlarını günceller (düzenleme ve durum değişikliği)."""
+    if uses_firestore():
+        _firestore_client().collection("listings").document(str(listing_id)).update(changes)
+        return
+
+    columns = dict(changes)
+    modes = columns.pop("exchange_modes", None)
+    unknown = set(columns) - EDITABLE_COLUMNS
+    if unknown:
+        raise ValueError(f"Güncellenemeyen alanlar: {sorted(unknown)}")
+    database = get_db()
+    if columns:
+        assignments = ", ".join(f"{name} = ?" for name in columns)
+        database.execute(
+            f"UPDATE listings SET {assignments} WHERE id = ?",
+            (*columns.values(), listing_id),
+        )
+    if modes is not None:
+        database.execute("DELETE FROM listing_modes WHERE listing_id = ?", (listing_id,))
+        database.executemany(
+            "INSERT INTO listing_modes (listing_id, mode) VALUES (?, ?)",
+            [(listing_id, mode) for mode in modes],
+        )
+    database.commit()
 
 
 def get_user(user_id):
@@ -832,12 +875,13 @@ def _enrich_conversation(conversation):
     buyer = dict(buyer_record) if buyer_record else {}
     seller = dict(seller_record) if seller_record else {}
     item.update({
-        "listing_title": listing.get("title", "İlan"),
+        "listing_title": listing.get("title", _("İlan")),
         "listing_price": listing.get("price"),
+        "listing_status": listing.get("status"),
         "listing_category": listing.get("category"),
         "exchange_modes": listing.get("exchange_modes", ""),
-        "buyer_name": buyer.get("display_name", "Kullanıcı"),
-        "seller_name": seller.get("display_name", "Kullanıcı"),
+        "buyer_name": buyer.get("display_name", _("Kullanıcı")),
+        "seller_name": seller.get("display_name", _("Kullanıcı")),
     })
     return item
 
@@ -893,7 +937,8 @@ def list_conversations(user_id):
     for conversation in conversations:
         item = _enrich_conversation(conversation)
         messages = conversation_messages(item["id"])
-        item["last_message"] = messages[-1]["body"] if messages else "Konuşma başladı"
+        item["last_message"] = messages[-1]["body"] if messages else _("Konuşma başladı")
+        item["last_message_type"] = messages[-1]["message_type"] if messages else "text"
         results.append(item)
     return results
 
@@ -908,7 +953,7 @@ def conversation_messages(conversation_id):
         messages.sort(key=_timestamp_value)
         for message in messages:
             sender = get_user(message.get("sender_id")) or {}
-            message["sender_name"] = sender.get("display_name", "Kullanıcı")
+            message["sender_name"] = sender.get("display_name", _("Kullanıcı"))
         return messages
     return get_db().execute(
         """
