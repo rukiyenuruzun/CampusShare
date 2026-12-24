@@ -37,6 +37,30 @@ button, input, select, textarea { font: inherit; }
 .icon-cat-4 { background-position: 100% 50%; }
 .icon-cat-5 { background-position: 0 100%; }
 .icon-user { background-position: 33.333% 100%; }
+.detail-layout { gap: 18px; padding-top: 28px; }
+.detail-card, .request-card { background: #fff; border: 1px solid #e1e5de; border-radius: 12px; box-shadow: none; }
+.detail-card { padding: 22px; }
+.detail-card h1 { font-size: clamp(1.8rem, 3vw, 2.45rem); letter-spacing: -.035em; margin: 12px 0; }
+.detail-media { height: min(420px, 42vw); min-height: 300px; margin-bottom: 16px; border-radius: 12px; background: #f0f1eb; }
+.detail-media img { padding: 10px; object-fit: contain; }
+.detail-media-gallery { height: auto; min-height: 0; }
+.detail-media-gallery img { height: 190px; }
+.detail-media-gallery img:first-child:nth-last-child(3), .detail-media-gallery img:first-child:nth-last-child(5) { height: 320px; }
+.request-card { padding: 22px; }
+.request-card h2 { font-size: 1.35rem; line-height: 1.25; }
+.detail-description { font-size: .95rem; color: var(--muted); }
+.passport, .price-governance-card { background: #f7f6f2; border: 1px solid #e1e5de; border-radius: 12px; padding: 18px; }
+.passport-row { padding: 10px 0; font-size: .88rem; }
+.questions-section { padding-top: 24px; }
+.questions-layout { gap: 24px; }
+.question-card { padding: 14px 0; }
+@media (min-width: 900px) {
+  .detail-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 0 22px; }
+  .detail-card > .back-link, .detail-card > .detail-description, .detail-card > .passport, .detail-card > .buyer-verification-card { grid-column: 1 / -1; }
+  .detail-card > .detail-media { grid-column: 1; grid-row: 2 / span 4; }
+  .detail-card > .chips, .detail-card > h1, .detail-card > .owner-line, .detail-card > .price-governance-card { grid-column: 2; }
+  .detail-card > .back-link { grid-row: 1; }
+}
 .sidebar-divider { border-top: 1px solid var(--line); margin: 18px 0 10px; }
 .sidebar-label { margin: 0 14px 4px; color: var(--muted); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .sidebar-account { margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; }
