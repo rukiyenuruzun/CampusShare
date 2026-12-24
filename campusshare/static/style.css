@@ -776,7 +776,7 @@ footer { max-width: 980px; margin: 0 auto; }
 .campus-switcher span { flex: 1; }
 .campus-switcher b { color: var(--muted); }
 .sidebar-nav, .sidebar-categories { display: grid; gap: 4px; margin-top: 26px; }
-.sidebar-nav a, .sidebar-categories a { display: flex; align-items: center; gap: 13px; padding: 11px 12px; border-radius: 5px; color: var(--ink); font-size: .92rem; }
+.sidebar-nav a, .sidebar-categories a { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 5px; color: var(--ink); font-size: .92rem; }
 .sidebar-nav a:hover, .sidebar-nav a.is-active { background: #dcebd4; color: var(--green-dark); }
 .sidebar-nav a span, .sidebar-categories a span { width: 22px; color: var(--green-dark); font-size: 1.25rem; text-align: center; }
 .sidebar-nav a b { min-width: 21px; margin-left: auto; padding: 2px 6px; border-radius: 999px; color: #fff; background: #ef8753; font-size: .68rem; text-align: center; }
@@ -812,3 +812,22 @@ footer { max-width: 980px; margin: 0 auto; }
   .app-content .site-header nav { margin-left: auto; }
   .app-content .site-header nav > a:not(.nav-create):not(.nav-login), .app-content .site-header .nav-logout { display: none; }
 }
+
+.icon-set { display: inline-block !important; flex: 0 0 auto; width: 30px !important; height: 30px; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; font-size: 0 !important; }
+.icon-home { background-image: url('/static/icons/home.png'); }
+.icon-message { background-image: url('/static/icons/message.png'); }
+.icon-heart { background-image: url('/static/icons/heart.png'); }
+.icon-tag { background-image: url('/static/icons/tag.png'); }
+.icon-book { background-image: url('/static/icons/book.png'); }
+.icon-laptop { background-image: url('/static/icons/laptop.png'); }
+.icon-sofa { background-image: url('/static/icons/sofa.png'); }
+.icon-shirt { background-image: url('/static/icons/shirt.png'); }
+.icon-sport { background-image: url('/static/icons/sport.png'); }
+.icon-campus { background-image: url('/static/icons/campus.png'); }
+.icon-bell { background-image: url('/static/icons/bell.png'); }
+.icon-add { background-image: url('/static/icons/add.png'); }
+.campus-switcher > .icon-set { width: 25px !important; height: 25px; }
+.category-shortcuts .icon-set { width: 28px !important; height: 28px; }
+.category-shortcuts a:first-child .icon-set { background-color: transparent; }
+.notif-trigger svg { display: none; }
+.notif-trigger::before { content: ""; display: block; width: 23px; height: 23px; background: url('/static/icons/bell.png') center / contain no-repeat; }

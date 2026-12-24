@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="AGÜ öğrencileri için kampüs içi paylaşım platformu">
   <title>{% block title %}CampusShare{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='ui-review-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='ui-review-2') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
@@ -18,21 +18,21 @@
     <aside class="app-sidebar">
       <div class="sidebar-kicker">01 / KAMPÜS PAZARI</div>
       <a class="sidebar-brand" href="{{ url_for('main.index') }}"><span class="brand-mark">C</span><strong>CampusShare</strong></a>
-      <div class="campus-switcher">⌂ <span>AGÜ Kampüsü</span><b>⌄</b></div>
+      <div class="campus-switcher"><span class="icon-set icon-campus" aria-hidden="true"></span><span>AGÜ Kampüsü</span><b>⌄</b></div>
       <nav class="sidebar-nav" aria-label="CampusShare menüsü">
-        <a class="is-active" href="{{ url_for('main.index') }}"><span>⌂</span>Keşfet</a>
-        <a href="{{ url_for('main.messages') }}"><span>□</span>Mesajlar{% if unread_notification_count %}<b>{{ unread_notification_count }}</b>{% endif %}</a>
-        {% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}"><span>♡</span>Favorilerim</a>{% endif %}
-        <a href="{% if current_user %}{{ url_for('main.profile', user_id=current_user.id) }}{% else %}{{ url_for('main.listings') }}{% endif %}"><span>◇</span>İlanlarım</a>
+        <a class="is-active" href="{{ url_for('main.index') }}"><span class="icon-set icon-home" aria-hidden="true"></span>Keşfet</a>
+        <a href="{{ url_for('main.messages') }}"><span class="icon-set icon-message" aria-hidden="true"></span>Mesajlar{% if unread_notification_count %}<b>{{ unread_notification_count }}</b>{% endif %}</a>
+        {% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}"><span class="icon-set icon-heart" aria-hidden="true"></span>Favorilerim</a>{% endif %}
+        <a href="{% if current_user %}{{ url_for('main.profile', user_id=current_user.id) }}{% else %}{{ url_for('main.listings') }}{% endif %}"><span class="icon-set icon-tag" aria-hidden="true"></span>İlanlarım</a>
       </nav>
       <div class="sidebar-divider"></div>
       <div class="sidebar-category-title">KATEGORİLER</div>
       <nav class="sidebar-categories" aria-label="Kategori menüsü">
-        <a href="{{ url_for('main.listings', category='Kitaplar') }}"><span>▣</span>Kitap</a>
-        <a href="{{ url_for('main.listings', category='Elektronik') }}"><span>▱</span>Elektronik</a>
-        <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}"><span>▤</span>Ev &amp; Yurt</a>
-        <a href="{{ url_for('main.listings', category='Giyim') }}"><span>♧</span>Giyim</a>
-        <a href="{{ url_for('main.listings', category='Hobi ve Eğlence') }}"><span>◉</span>Spor &amp; Hobi</a>
+        <a href="{{ url_for('main.listings', category='Kitaplar') }}"><span class="icon-set icon-book" aria-hidden="true"></span>Kitap</a>
+        <a href="{{ url_for('main.listings', category='Elektronik') }}"><span class="icon-set icon-laptop" aria-hidden="true"></span>Elektronik</a>
+        <a href="{{ url_for('main.listings', category='Ev ve Yurt Eşyaları') }}"><span class="icon-set icon-sofa" aria-hidden="true"></span>Ev &amp; Yurt</a>
+        <a href="{{ url_for('main.listings', category='Giyim') }}"><span class="icon-set icon-shirt" aria-hidden="true"></span>Giyim</a>
+        <a href="{{ url_for('main.listings', category='Hobi ve Eğlence') }}"><span class="icon-set icon-sport" aria-hidden="true"></span>Spor &amp; Hobi</a>
       </nav>
       {% if current_user %}<a class="sidebar-user" href="{{ url_for('main.profile', user_id=current_user.id) }}"><span class="sidebar-avatar">{{ current_user.display_name[0] }}</span><strong>{{ current_user.display_name }}</strong><b>›</b></a>{% endif %}
     </aside>

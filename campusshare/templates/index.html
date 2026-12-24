@@ -12,12 +12,12 @@
       <button type="submit" aria-label="Ara">⌕</button>
     </form>
     <div class="category-shortcuts mode-shortcuts" aria-label="Paylaşım türleri">
-      <a href="{{ url_for('main.listings') }}"><span>⌘</span><small>Tümü</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Ücretsiz') }}"><span>✦</span><small>Ücretsiz</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Takas') }}"><span>⇄</span><small>Takas</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Ödünç') }}"><span>▣</span><small>Ödünç</small></a>
-      <a href="{{ url_for('main.listings', exchange_type='Satış') }}"><span>◇</span><small>Satılık</small></a>
-      <a href="{{ url_for('main.listings') }}#filters"><span>☷</span><small>Filtreler</small></a>
+      <a href="{{ url_for('main.listings') }}"><span class="icon-set icon-home" aria-hidden="true"></span><small>Tümü</small></a>
+      <a href="{{ url_for('main.listings', exchange_type='Ücretsiz') }}"><span class="icon-set icon-add" aria-hidden="true"></span><small>Ücretsiz</small></a>
+      <a href="{{ url_for('main.listings', exchange_type='Takas') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Takas</small></a>
+      <a href="{{ url_for('main.listings', exchange_type='Ödünç') }}"><span class="icon-set icon-book" aria-hidden="true"></span><small>Ödünç</small></a>
+      <a href="{{ url_for('main.listings', exchange_type='Satış') }}"><span class="icon-set icon-tag" aria-hidden="true"></span><small>Satılık</small></a>
+      <a href="{{ url_for('main.listings') }}#filters"><span class="icon-set icon-add" aria-hidden="true"></span><small>Filtreler</small></a>
     </div>
   </div>
   <aside class="market-hero-art" aria-hidden="true"><span>PAYLAŞ</span><strong>↗</strong><i></i></aside>
