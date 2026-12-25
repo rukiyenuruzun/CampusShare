@@ -10,18 +10,40 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='notifications.css') }}"><script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
 </head>
 <body>
-  <header class="site-header"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"></a><div class="top-actions"><div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}"><a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a><a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a></div>{% if current_user %}{% include "_notifications.html" %}{% endif %}<a class="nav-login" href="{{ url_for('main.new_listing') }}">+ {{ _('İlan ver') }}</a></div></header>
-  <button class="sidebar-toggle" type="button" aria-label="{{ _('Menüyü aç/kapat') }}" aria-controls="campus-sidebar" aria-expanded="true">☰</button><div class="sidebar-backdrop" data-sidebar-close></div>
-  <aside id="campus-sidebar" class="sidebar" aria-label="{{ _('Ana menü') }}"><nav>
-    <a class="sidebar-main" href="{{ url_for('main.index') }}"><i class="sidebar-icon icon-home"></i><span>{{ _('Keşfet') }}</span></a>
-    {% if current_user %}<a href="{{ url_for('main.messages') }}"><i class="sidebar-icon icon-message"></i><span>{{ _('Mesajlar') }}</span></a><a href="{{ url_for('main.profile', user_id=current_user.id) }}#favorites"><i class="sidebar-icon icon-heart"></i><span>{{ _('Favorilerim') }}</span></a>{% endif %}
-  </nav><div class="sidebar-divider"></div><p class="sidebar-label">{{ _('Kategoriler') }}</p>
-  {% for category in ['Kitaplar', 'Elektronik', 'Giyim', 'Akademik ve Teknik Malzemeler', 'Ev ve Yurt Eşyaları'] %}<a href="{{ url_for('main.listings', category=category) }}"><i class="sidebar-icon icon-cat-{{ loop.index }}"></i><span>{{ _(category) }}</span></a>{% endfor %}
-  <details class="sidebar-more"><summary>{{ _('Tüm kategoriler') }}</summary><a href="{{ url_for('main.listings', category='Hobi ve Eğlence') }}"><i class="sidebar-icon icon-cat-5"></i><span>{{ _('Hobi ve Eğlence') }}</span></a><a href="{{ url_for('main.listings', category='Mutfak') }}"><i class="sidebar-icon icon-tag"></i><span>{{ _('Mutfak') }}</span></a><a href="{{ url_for('main.listings', category='Kırtasiye') }}"><i class="sidebar-icon icon-tag"></i><span>{{ _('Kırtasiye') }}</span></a></details>
-  <div class="sidebar-account">{% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}"><i class="sidebar-icon icon-user"></i><span>{{ current_user.display_name }}</span></a>{% else %}<a href="{{ url_for('auth.login') }}"><i class="sidebar-icon icon-user"></i><span>{{ _('Giriş yap') }}</span></a>{% endif %}</div></aside>
-  <script>document.addEventListener('DOMContentLoaded',function(){const b=document.querySelector('.sidebar-toggle'),s=document.querySelector('.sidebar'),o=document.querySelector('.sidebar-backdrop');if(!b||!s)return;function close(){s.classList.remove('open');document.body.classList.remove('sidebar-open');b.setAttribute('aria-expanded','false')}b.addEventListener('click',function(){if(window.innerWidth<=680){const open=s.classList.toggle('open');document.body.classList.toggle('sidebar-open',open);b.setAttribute('aria-expanded',open)}else{document.body.classList.toggle('sidebar-collapsed');s.classList.toggle('collapsed');b.setAttribute('aria-expanded',!document.body.classList.contains('sidebar-collapsed'))}});o&&o.addEventListener('click',close);});</script>
-  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
-  <main>{% block content %}{% endblock %}</main>
-  <dialog class="image-lightbox" data-image-lightbox aria-label="{{ _('Ürün fotoğrafı') }}"><button type="button" class="image-lightbox-close" data-lightbox-close aria-label="{{ _('Fotoğrafı kapat') }}">×</button><figure><img data-lightbox-preview alt=""><figcaption data-lightbox-caption></figcaption></figure></dialog>
-  <footer><p>CampusShare · AGÜ kampüs topluluğu</p></footer>
+{% macro icon(name) %}<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+{% if name == 'home' %}<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+{% elif name == 'message' %}<path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.5 8.5 0 0 1-3-.5L4 21l1.5-4A7.5 7.5 0 1 1 20 11.5z"/>
+{% elif name == 'heart' %}<path d="M20.8 8.6c0 5.5-8.8 11-8.8 11S3.2 14.1 3.2 8.6A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.8 2.3z"/>
+{% elif name == 'tags' %}<path d="M3 3h7l11 11-7 7L3 10zM7.5 7.5h.01"/>
+{% elif name == 'book' %}<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22zM20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22z"/>
+{% elif name == 'laptop' %}<rect x="4" y="4" width="16" height="11" rx="1"/><path d="M2 19h20"/>
+{% elif name == 'shirt' %}<path d="m8 4 4 2 4-2 4 4-3 3v9H7v-9L4 8z"/>
+{% elif name == 'ruler' %}<path d="m4 20 16-16 2 2L6 22zM9 15l2 2m1-6 2 2m1-6 2 2"/>
+{% elif name == 'sofa' %}<path d="M5 12V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M4 12h16a2 2 0 0 1 2 2v4H2v-4a2 2 0 0 1 2-2zM5 18v2m14-2v2"/>
+{% elif name == 'gamepad' %}<path d="M7 8h10a5 5 0 0 1 4.8 6.4l-1 3.3a2 2 0 0 1-3.5.7L15 16H9l-2.3 2.4a2 2 0 0 1-3.5-.7l-1-3.3A5 5 0 0 1 7 8zM7 11v4m-2-2h4m8-1h.01m2 2h.01"/>
+{% elif name == 'bike' %}<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8 4 8m-4-8h4l4 8M8 9h3"/>
+{% elif name == 'pot' %}<path d="M5 9h14l-1 10H6zM3 9h18M9 5h6m-5 0V3h4v2"/>
+{% elif name == 'pencil' %}<path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3M4 20l1-4"/>
+{% elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{% elif name == 'bell' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10 21h4"/>
+{% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
+{% elif name == 'down' %}<path d="m6 9 6 6 6-6"/>{% elif name == 'up' %}<path d="m6 15 6-6 6 6"/>{% else %}<path d="M5 12h14"/>{% endif %}</g></svg>{% endmacro %}
+  <aside id="campus-sidebar" class="sidebar" aria-label="{{ _('Ana menü') }}">
+    <div class="sidebar-top"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"><span class="brand-symbol">C</span></a><button class="sidebar-toggle" type="button" aria-label="{{ _('Menüyü aç/kapat') }}" aria-controls="campus-sidebar" aria-expanded="true">{{ icon('close') }}</button></div>
+    <div class="sidebar-scroll"><nav class="sidebar-nav">
+      <a class="sidebar-main" href="{{ url_for('main.index') }}">{{ icon('home') }}<span>{{ _('Keşfet') }}</span></a>
+      {% if current_user %}<a href="{{ url_for('main.messages') }}">{{ icon('message') }}<span>{{ _('Mesajlar') }}</span></a><a href="{{ url_for('main.profile', user_id=current_user.id) }}#favorites">{{ icon('heart') }}<span>{{ _('Favorilerim') }}</span></a><a href="{{ url_for('main.listings') }}">{{ icon('tags') }}<span>{{ _('İlanlarım') }}</span></a>{% endif %}
+    </nav><div class="sidebar-divider"></div><p class="sidebar-label">{{ _('Kategoriler') }}</p>
+      {% set category_icons = {'Kitaplar':'book','Elektronik':'laptop','Giyim':'shirt','Akademik ve Teknik Malzemeler':'ruler','Ev ve Yurt Eşyaları':'sofa','Hobi ve Eğlence':'gamepad','Spor':'bike','Mutfak':'pot','Kırtasiye':'pencil'} %}
+      {% set categories = ['Kitaplar','Elektronik','Giyim','Akademik ve Teknik Malzemeler','Ev ve Yurt Eşyaları'] %}
+      {% for category in categories %}<a href="{{ url_for('main.listings', category=category) }}">{{ icon(category_icons[category]) }}<span>{{ _(category) }}</span></a>{% endfor %}
+      <details class="sidebar-more"><summary>{{ icon('down') }}<span>{{ _('Tüm kategoriler') }}</span></summary>{% for category in ['Hobi ve Eğlence','Mutfak','Kırtasiye'] %}<a href="{{ url_for('main.listings', category=category) }}">{{ icon(category_icons[category]) }}<span>{{ _(category) }}</span></a>{% endfor %}</details>
+    </div>
+    <div class="sidebar-account">{% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ icon('user') }}<span>{{ current_user.display_name }}</span></a>{% else %}<a href="{{ url_for('auth.login') }}">{{ icon('user') }}<span>{{ _('Giriş yap') }}</span></a>{% endif %}</div>
+  </aside>
+  <header class="site-header"><div></div><div class="top-actions"><div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}"><a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a><a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a></div>{% if current_user %}{% include "_notifications.html" %}{% endif %}<a class="nav-login" href="{{ url_for('main.new_listing') }}">{{ icon('plus') }}<span>{{ _('İlan ver') }}</span></a></div></header>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}<main>{% block content %}{% endblock %}</main>
+  <dialog class="image-lightbox" data-image-lightbox><button type="button" class="image-lightbox-close" data-lightbox-close>×</button><figure><img data-lightbox-preview alt=""><figcaption data-lightbox-caption></figcaption></figure></dialog><footer><p>CampusShare · AGÜ kampüs topluluğu</p></footer>
+  <div class="sidebar-backdrop"></div><script>document.addEventListener('DOMContentLoaded',()=>{const s=document.querySelector('.sidebar'),b=document.querySelector('.sidebar-toggle'),o=document.querySelector('.sidebar-backdrop');b.addEventListener('click',()=>{if(innerWidth<=680){s.classList.toggle('open');o.classList.toggle('visible');}else{const c=document.body.classList.toggle('sidebar-collapsed');s.classList.toggle('collapsed',c);}b.setAttribute('aria-expanded',String(innerWidth<=680?s.classList.contains('open'):!document.body.classList.contains('sidebar-collapsed')));});o.addEventListener('click',()=>{s.classList.remove('open');o.classList.remove('visible');});});</script>
 </body></html>
