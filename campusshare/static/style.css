@@ -798,6 +798,9 @@ body { padding-left: 220px; background: #f7f6f2; color: #153f32; }
 .sidebar-more summary { min-height: 40px; padding: 8px 10px; display: flex; align-items: center; gap: 11px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
 .sidebar-more summary::-webkit-details-marker { display: none; }
 .sidebar-more[open] summary .menu-icon { transform: rotate(180deg); }
+.sidebar-more .show-less { display: none; align-items: center; gap: 11px; }
+.sidebar-more[open] .show-more { display: none; }
+.sidebar-more[open] .show-less { display: flex; }
 .sidebar-account { flex: 0 0 auto; padding-top: 10px; border-top: 1px solid #e1e5de; }
 .sidebar.collapsed { width: 64px; }
 body.sidebar-collapsed { padding-left: 64px; }
