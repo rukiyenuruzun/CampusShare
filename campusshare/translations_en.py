@@ -66,6 +66,7 @@ EN = {
     "Ürün fotoğrafı": "Item photo",
     "Fotoğrafı kapat": "Close photo",
     "CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için": "CampusShare early prototype · For the AGÜ campus community",
+    "AGÜ kampüs topluluğu": "AGÜ campus community",
     "CampusShare kullanıcısı": "CampusShare user",
     "Kullanıcı": "User",
     "İlan": "Listing",
