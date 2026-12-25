@@ -798,8 +798,7 @@ body { padding-left: 220px; background: #f7f6f2; color: #153f32; }
 .sidebar-more summary { min-height: 40px; padding: 8px 10px; display: flex; align-items: center; gap: 11px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
 .sidebar-more summary::-webkit-details-marker { display: none; }
 .sidebar-more[open] summary .menu-icon { transform: rotate(180deg); }
-.sidebar-more .show-less { display: none; align-items: center; gap: 11px; }
-.sidebar-more[open] .show-more { display: none; }
+.sidebar-more .show-less { display: none; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; background: transparent; color: #153f32; cursor: pointer; font: inherit; text-align: left; }
 .sidebar-more[open] .show-less { display: flex; }
 .sidebar-account { flex: 0 0 auto; padding-top: 10px; border-top: 1px solid #e1e5de; }
 .sidebar.collapsed { width: 64px; }
@@ -816,14 +815,15 @@ body.sidebar-collapsed { padding-left: 64px; }
 .hero { min-height: 240px; padding: 24px; }
 .hero h1, .page-header h1 { max-width: 720px; font-size: 36px; }
 .section-shell { padding: 24px; }
-.detail-layout { grid-template-columns: minmax(0, 1fr); max-width: 1280px; padding: 24px; }
-.detail-card { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(320px, .78fr); gap: 0 26px; padding: 0; border: 0; background: transparent; }
+.detail-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); width: 100%; max-width: 1200px; margin-inline: auto; padding: 24px; gap: 24px; }
+.detail-card { display: contents; }
 .detail-card > .back-link, .detail-card > .detail-description, .detail-card > .passport, .detail-card > .buyer-verification-card { grid-column: 1 / -1; }
-.detail-card > .detail-media { grid-column: 1; grid-row: 2 / span 5; height: min(400px, 36vw); min-height: 240px; margin: 0; }
-.detail-card > .chips, .detail-card > h1, .detail-card > .owner-line, .detail-card > .price-governance-card { grid-column: 2; }
-.detail-card h1 { font-size: clamp(1.75rem, 2.5vw, 2rem); line-height: 1.12; overflow-wrap: anywhere; margin: 10px 0; }
+.detail-card > .detail-media { grid-column: 1; grid-row: 2; height: 380px; min-height: 0; margin: 0; }
+.detail-info { grid-column: 2; grid-row: 2; display: grid; align-content: start; gap: 12px; min-width: 0; }
+.detail-info h1 { font-size: 30px; line-height: 1.12; overflow-wrap: anywhere; margin: 0; }
+.detail-info .owner-line, .detail-info .price-governance-card, .detail-info .chips { margin: 0; }
 .detail-media img { object-fit: contain; }
-.request-card { grid-column: 2; grid-row: 2; align-self: start; margin-top: 250px; }
+.request-card { grid-column: 2; grid-row: 3; align-self: start; margin: 0; }
 @media (max-width: 680px) {
   body { padding-left: 0; }
   .sidebar { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 8px 0 24px rgba(21,63,50,.14); }
@@ -835,6 +835,7 @@ body.sidebar-collapsed { padding-left: 64px; }
   .hero h1, .page-header h1 { font-size: 28px; }
   .detail-layout { padding: 16px; }
   .detail-card { display: block; }
+  .detail-info { display: grid; margin-top: 16px; }
   .detail-card > .detail-media { height: 300px; min-height: 0; margin-bottom: 16px; }
   .request-card { margin-top: 16px; }
 }
