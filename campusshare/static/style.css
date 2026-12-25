@@ -790,6 +790,7 @@ body { padding-left: 220px; background: #f7f6f2; color: #153f32; }
 .sidebar-nav { display: grid; gap: 2px; }
 .sidebar a { min-height: 40px; padding: 8px 10px; display: flex; align-items: center; gap: 11px; border-radius: 8px; color: #153f32; font-size: 14px; font-weight: 600; }
 .sidebar a:hover, .sidebar .sidebar-main { background: #dfe9d8; }
+.sidebar a.is-active { background: #dfe9d8; color: #153f32; }
 .menu-icon { width: 22px; height: 22px; flex: 0 0 22px; color: #153f32; opacity: 1; }
 .sidebar-divider { margin: 14px 8px 10px; border-top: 1px solid #e1e5de; }
 .sidebar-label { margin: 0 10px 6px; color: #153f32; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
