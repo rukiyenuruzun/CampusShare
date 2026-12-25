@@ -12,9 +12,9 @@
         {% endfor %}
       {% else %}<span>{{ listing.category|translate }}</span><strong>{{ listing.title[0] }}</strong>{% endif %}
     </div>
-    <div class="detail-info">
     <div class="chips">{% for mode in modes %}<span>{{ mode|translate }}</span>{% endfor %}<span>{{ listing.condition_grade|translate }}</span>{% for category in listing.categories %}<span>{{ category|translate }}</span>{% endfor %}</div>
     <h1>{{ listing.title }}</h1>
+    <p class="detail-description">{{ listing.description }}</p>
     <div class="owner-line"><a href="{{ url_for('main.profile', user_id=listing.owner_id) }}"><strong>{{ listing.display_name }}</strong><small>{{ _('Profili görüntüle') }} →</small></a>{% if listing.is_verified %}<span>{{ _('AGÜ hesabı') }}</span>{% endif %}</div>
 
     {% if listing.price %}
@@ -25,8 +25,6 @@
       {% if listing.price_explanation %}<p><strong>{{ _('Satıcının açıklaması:') }}</strong> {{ listing.price_explanation }}</p>{% endif %}
     </section>
     {% endif %}
-    </div>
-    <p class="detail-description">{{ listing.description }}</p>
 
     <section class="passport">
       <p class="eyebrow">ReUse Passport Lite</p>

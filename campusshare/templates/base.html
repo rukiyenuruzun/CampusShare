@@ -1,50 +1,69 @@
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="CampusShare"><title>{% block title %}CampusShare{% endblock %}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ _('AGÜ öğrencileri için kampüs içi paylaşım platformu') }}">
+  <title>{% block title %}CampusShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script><script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   <script type="module" src="{{ url_for('static', filename='integrateIntoPage.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}"><script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='notifications.css') }}"><script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='favorites.css') }}">
+  <script src="{{ url_for('static', filename='favorites.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='notifications.css') }}">
+  <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
 </head>
 <body>
-{% macro icon(name) %}<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-{% if name == 'home' %}<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
-{% elif name == 'message' %}<path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.5 8.5 0 0 1-3-.5L4 21l1.5-4A7.5 7.5 0 1 1 20 11.5z"/>
-{% elif name == 'heart' %}<path d="M20.8 8.6c0 5.5-8.8 11-8.8 11S3.2 14.1 3.2 8.6A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.8 2.3z"/>
-{% elif name == 'tags' %}<path d="M3 3h7l11 11-7 7L3 10zM7.5 7.5h.01"/>
-{% elif name == 'book' %}<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22zM20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22z"/>
-{% elif name == 'laptop' %}<rect x="4" y="4" width="16" height="11" rx="1"/><path d="M2 19h20"/>
-{% elif name == 'shirt' %}<path d="m8 4 4 2 4-2 4 4-3 3v9H7v-9L4 8z"/>
-{% elif name == 'ruler' %}<path d="m4 20 16-16 2 2L6 22zM9 15l2 2m1-6 2 2m1-6 2 2"/>
-{% elif name == 'sofa' %}<path d="M5 12V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M4 12h16a2 2 0 0 1 2 2v4H2v-4a2 2 0 0 1 2-2zM5 18v2m14-2v2"/>
-{% elif name == 'gamepad' %}<path d="M7 8h10a5 5 0 0 1 4.8 6.4l-1 3.3a2 2 0 0 1-3.5.7L15 16H9l-2.3 2.4a2 2 0 0 1-3.5-.7l-1-3.3A5 5 0 0 1 7 8zM7 11v4m-2-2h4m8-1h.01m2 2h.01"/>
-{% elif name == 'bike' %}<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8 4 8m-4-8h4l4 8M8 9h3"/>
-{% elif name == 'pot' %}<path d="M5 9h14l-1 10H6zM3 9h18M9 5h6m-5 0V3h4v2"/>
-{% elif name == 'pencil' %}<path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3M4 20l1-4"/>
-{% elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
-{% elif name == 'bell' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10 21h4"/>
-{% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
-{% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
-{% elif name == 'panel' %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/>
-{% elif name == 'down' %}<path d="m6 9 6 6 6-6"/>{% elif name == 'up' %}<path d="m6 15 6-6 6 6"/>{% else %}<path d="M5 12h14"/>{% endif %}</g></svg>{% endmacro %}
-  <aside id="campus-sidebar" class="sidebar" aria-label="{{ _('Ana menü') }}">
-    <div class="sidebar-top"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"><span class="brand-symbol">C</span></a><button class="sidebar-toggle" type="button" aria-label="{{ _('Menüyü aç/kapat') }}" aria-controls="campus-sidebar" aria-expanded="true"><span class="desktop-toggle">{{ icon('panel') }}</span><span class="mobile-toggle">{{ icon('close') }}</span></button></div>
-    <div class="sidebar-scroll"><nav class="sidebar-nav">
-      <a class="{% if request.endpoint == 'main.index' %}is-active{% endif %}" href="{{ url_for('main.index') }}">{{ icon('home') }}<span>{{ _('Keşfet') }}</span></a>
-      {% if current_user %}<a class="{% if request.endpoint == 'main.messages' %}is-active{% endif %}" href="{{ url_for('main.messages') }}">{{ icon('message') }}<span>{{ _('Mesajlar') }}</span></a><a class="{% if request.endpoint in ('main.listings','main.listing_detail') %}is-active{% endif %}" href="{{ url_for('main.listings') }}">{{ icon('tags') }}<span>{{ _('İlanlar') }}</span></a>{% endif %}
-    </nav><div class="sidebar-divider"></div><p class="sidebar-label">{{ _('Kategoriler') }}</p>
-      {% set category_icons = {'Kitaplar':'book','Elektronik':'laptop','Giyim':'shirt','Akademik ve Teknik Malzemeler':'ruler','Ev ve Yurt Eşyaları':'sofa','Hobi ve Eğlence':'gamepad','Spor':'bike','Mutfak':'pot','Kırtasiye':'pencil'} %}
-      {% set categories = ['Kitaplar','Elektronik','Giyim','Akademik ve Teknik Malzemeler','Ev ve Yurt Eşyaları'] %}
-      {% for category in categories %}<a class="{% if request.args.getlist('category')|length == 1 and request.args.getlist('category')[0] == category %}is-active{% endif %}" href="{{ url_for('main.listings', category=category) }}">{{ icon(category_icons[category]) }}<span>{{ _(category) }}</span></a>{% endfor %}
-      <details class="sidebar-more"><summary>{{ icon('down') }}<span>{{ _('Tüm kategoriler') }}</span></summary>{% for category in ['Hobi ve Eğlence','Mutfak','Kırtasiye'] %}<a href="{{ url_for('main.listings', category=category) }}">{{ icon(category_icons[category]) }}<span>{{ _(category) }}</span></a>{% endfor %}<button type="button" class="show-less" data-collapse-categories>{{ icon('up') }}<span>{{ _('Daha az göster') }}</span></button></details>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark">C</span>
+      <span>CampusShare</span>
+    </a>
+    <nav aria-label="{{ _('Ana menü') }}">
+      <a href="{{ url_for('main.listings') }}">{{ _('İlanlar') }}</a>
+      <a href="{{ url_for('main.new_listing') }}">{{ _('İlan ver') }}</a>
+      <a href="{{ url_for('main.hygiene_guide') }}">{{ _('Hijyen rehberi') }}</a>
+      {% if current_user %}
+      <a href="{{ url_for('main.messages') }}">{{ _('Mesajlar') }}</a>
+      <a class="nav-account" href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ current_user.display_name }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><button type="submit">{{ _('Çıkış') }}</button></form>
+      {% else %}
+      <a class="nav-login" href="{{ url_for('auth.login') }}">{{ _('Giriş yap') }}</a>
+      {% endif %}
+    </nav>
+    <div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}">
+      <a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}" lang="tr" hreflang="tr" aria-label="Türkçe" rel="nofollow"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a>
+      <a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}" lang="en" hreflang="en" aria-label="English" rel="nofollow"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
     </div>
-    <div class="sidebar-account">{% if current_user %}<a href="{{ url_for('main.profile', user_id=current_user.id) }}">{{ icon('user') }}<span>{{ current_user.display_name }}</span></a>{% else %}<a href="{{ url_for('auth.login') }}">{{ icon('user') }}<span>{{ _('Giriş yap') }}</span></a>{% endif %}</div>
-  </aside>
-  <header class="site-header"><div></div><div class="top-actions"><div class="lang-switch" role="group" aria-label="{{ _('Dil seçimi') }}"><a href="{{ url_for('i18n.set_language', language='tr', next=language_next_url) }}"{% if lang == 'tr' %} aria-current="true"{% endif %}>TR</a><a href="{{ url_for('i18n.set_language', language='en', next=language_next_url) }}"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a></div>{% if current_user %}{% include "_favorites.html" %}{% include "_notifications.html" %}{% endif %}<a class="nav-login" href="{{ url_for('main.new_listing') }}">{{ icon('plus') }}<span>{{ _('İlan ver') }}</span></a></div></header>
-  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}<main>{% block content %}{% endblock %}</main>
-  <dialog class="image-lightbox" data-image-lightbox><button type="button" class="image-lightbox-close" data-lightbox-close>×</button><figure><img data-lightbox-preview alt=""><figcaption data-lightbox-caption></figcaption></figure></dialog><footer><p>CampusShare · AGÜ kampüs topluluğu</p></footer>
-  <div class="sidebar-backdrop"></div><script>document.addEventListener('DOMContentLoaded',()=>{const s=document.querySelector('.sidebar'),b=document.querySelector('.sidebar-toggle'),o=document.querySelector('.sidebar-backdrop'),close=()=>{s.classList.remove('open');o.classList.remove('visible');};b.addEventListener('click',()=>{if(innerWidth<=680){s.classList.toggle('open');o.classList.toggle('visible');}else{const c=document.body.classList.toggle('sidebar-collapsed');s.classList.toggle('collapsed',c);}b.setAttribute('aria-expanded',String(innerWidth<=680?s.classList.contains('open'):!document.body.classList.contains('sidebar-collapsed')));});o.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});document.querySelector('[data-collapse-categories]')?.addEventListener('click',e=>e.currentTarget.closest('details').removeAttribute('open'));});</script>
-</body></html>
+    {% if current_user %}
+      {% include "_favorites.html" %}
+      {% include "_notifications.html" %}
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <dialog class="image-lightbox" data-image-lightbox aria-label="{{ _('Ürün fotoğrafı') }}">
+    <button type="button" class="image-lightbox-close" data-lightbox-close aria-label="{{ _('Fotoğrafı kapat') }}">×</button>
+    <figure>
+      <img data-lightbox-preview alt="">
+      <figcaption data-lightbox-caption></figcaption>
+    </figure>
+  </dialog>
+
+  <footer>
+    <p>{{ _('CampusShare başlangıç prototipi · AGÜ kampüs topluluğu için') }}</p>
+  </footer>
+</body>
+</html>
