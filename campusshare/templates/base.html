@@ -17,8 +17,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="brand-mark">C</span>
-      <span>CampusShare</span>
+      <img class="brand-logo" src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare">
     </a>
     <nav aria-label="{{ _('Ana menü') }}">
       <a href="{{ url_for('main.listings') }}">{{ _('İlanlar') }}</a>
