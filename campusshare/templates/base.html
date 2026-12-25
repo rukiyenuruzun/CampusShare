@@ -28,9 +28,10 @@
 {% elif name == 'bell' %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10 21h4"/>
 {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
 {% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
+{% elif name == 'panel' %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/>
 {% elif name == 'down' %}<path d="m6 9 6 6 6-6"/>{% elif name == 'up' %}<path d="m6 15 6-6 6 6"/>{% else %}<path d="M5 12h14"/>{% endif %}</g></svg>{% endmacro %}
   <aside id="campus-sidebar" class="sidebar" aria-label="{{ _('Ana menü') }}">
-    <div class="sidebar-top"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"><span class="brand-symbol">C</span></a><button class="sidebar-toggle" type="button" aria-label="{{ _('Menüyü aç/kapat') }}" aria-controls="campus-sidebar" aria-expanded="true">{{ icon('close') }}</button></div>
+    <div class="sidebar-top"><a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='campusshare-logo.png') }}" alt="CampusShare"><span class="brand-symbol">C</span></a><button class="sidebar-toggle" type="button" aria-label="{{ _('Menüyü aç/kapat') }}" aria-controls="campus-sidebar" aria-expanded="true"><span class="desktop-toggle">{{ icon('panel') }}</span><span class="mobile-toggle">{{ icon('close') }}</span></button></div>
     <div class="sidebar-scroll"><nav class="sidebar-nav">
       <a class="{% if request.endpoint == 'main.index' %}is-active{% endif %}" href="{{ url_for('main.index') }}">{{ icon('home') }}<span>{{ _('Keşfet') }}</span></a>
       {% if current_user %}<a class="{% if request.endpoint == 'main.messages' %}is-active{% endif %}" href="{{ url_for('main.messages') }}">{{ icon('message') }}<span>{{ _('Mesajlar') }}</span></a><a class="{% if request.endpoint in ('main.listings','main.listing_detail') %}is-active{% endif %}" href="{{ url_for('main.listings') }}">{{ icon('tags') }}<span>{{ _('İlanlar') }}</span></a>{% endif %}
