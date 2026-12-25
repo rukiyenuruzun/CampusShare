@@ -6,6 +6,10 @@ Tarayıcı tarafındaki (JavaScript) metinler ``static/i18n.js`` içindedir.
 """
 
 EN = {
+    "Keşfet": "Explore",
+    "Tüm kategoriler": "All categories",
+    "Daha az göster": "Show less",
+    "Menüyü aç/kapat": "Toggle menu",
     # --- Veritabanında Türkçe saklanan sabit değerler ---
     "Elektronik": "Electronics",
     "Kitaplar": "Books",
