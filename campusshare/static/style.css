@@ -823,7 +823,10 @@ body.sidebar-collapsed { padding-left: 64px; }
 .detail-info h1 { font-size: 30px; line-height: 1.12; overflow-wrap: anywhere; margin: 0; }
 .detail-info .owner-line, .detail-info .price-governance-card, .detail-info .chips { margin: 0; }
 .detail-media img { object-fit: contain; }
-.request-card { grid-column: 2; grid-row: 3; align-self: start; margin: 0; }
+.request-card { grid-column: 2; grid-row: 3; align-self: start; position: static; top: auto; transform: none; z-index: auto; margin: 0; }
+.detail-card > .detail-description { grid-row: 4; }
+.detail-card > .passport { grid-row: 5; }
+.detail-card > .buyer-verification-card { grid-row: 6; }
 @media (max-width: 680px) {
   body { padding-left: 0; }
   .sidebar { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 8px 0 24px rgba(21,63,50,.14); }
